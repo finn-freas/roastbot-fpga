@@ -83,3 +83,21 @@ def test_person_without_a_unigram_file_only_has_the_punctuation_tokens(tiny, tmp
     q = C.Person("pr", models(tmp_path, dict(tiny), unigram=False))
     tk = T.load_chat()
     assert q.common == {i for i in range(T.VOCAB) if not tk.decode([i]).strip(" .,!?'’\"-")}
+
+
+def test_score_after_feeds_the_token_and_scores_the_next_one(tiny, tmp_path):
+    q = C.Person("pr", models(tmp_path, dict(tiny)))
+    f = tiny["fmt"]["logit"]
+    nxt, em, total, sc = q.score_after(T.BOS, 40)
+    assert nxt == 40 and q.hist == [T.BOS] and q.pos == 1
+    want_em, want_total = B.class_mass(q.last, C.EMOJI, f, q.p["exp2"])
+    assert (em, total) == (want_em, want_total)
+    assert sc == B.token_score(q.last, 40, f, total, q.w_q)
+
+
+def test_score_seq_matches_repeated_score_after(tiny, tmp_path):
+    a = C.Person("pr", models(tmp_path, dict(tiny)))
+    b = C.Person("pr", tmp_path)
+    pairs = [(T.BOS, 40), (40, 41), (41, 42)]
+    assert a.score_seq(pairs) == [b.score_after(t, n) for t, n in pairs]
+    assert a.hist == b.hist == [T.BOS, 40, 41]
