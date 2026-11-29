@@ -81,3 +81,59 @@ def test_main_dedupes_scores_and_splits_the_kept_conversations(data, monkeypatch
     assert len(val) == 1 and len(train) == 1
     assert sorted(t[1][1] for t in val + train) == ["ccccccc", "ddddddddd"]
     assert "kept 2 of 4" in capsys.readouterr().out
+
+
+class WordTok:
+    pad_token_id = 0
+
+    def __call__(self, text, add_special_tokens=False):
+        class Out:
+            pass
+
+        o = Out()
+        o.input_ids = [1 + (len(w) % 5) for w in text.split()] or [1]
+        return o
+
+
+def uniform_net(vocab):
+    import torch
+
+    def net(input_ids, attention_mask):
+        class Out:
+            pass
+
+        o = Out()
+        o.logits = torch.zeros(*input_ids.shape, vocab)
+        return o
+
+    return net
+
+
+@pytest.fixture
+def cpu_tensors(monkeypatch):
+    import torch
+
+    real = torch.tensor
+    monkeypatch.setattr(torch, "tensor", lambda *a, device=None, **k: real(*a, **k))
+
+
+def test_line_scores_gives_one_score_per_bot_line(cpu_tensors, capsys):
+    import math
+
+    convs = [[(0, "hi"), (1, "no u"), (0, "what"), (1, "ok")], [(0, "yo")], [(1, "lol")]]
+    out = sf.line_scores(WordTok(), uniform_net(8), convs)
+    assert [len(s) for s in out] == [2, 0, 1]
+    assert all(abs(v + math.log(8)) < 1e-5 for s in out for v in s)
+    assert "0/3" in capsys.readouterr().out
+
+
+def test_line_scores_drops_lines_cut_off_by_the_length_cap(cpu_tensors):
+    long_line = " ".join(["word"] * 2000)
+    out = sf.line_scores(WordTok(), uniform_net(8), [[(0, "a"), (1, "b"), (0, "c"), (1, long_line)]])
+    assert [len(s) for s in out] == [1]
+
+
+def test_line_scores_batches_more_than_four_conversations(cpu_tensors):
+    convs = [[(1, "x" * (i + 1))] for i in range(9)]
+    out = sf.line_scores(WordTok(), uniform_net(8), convs)
+    assert [len(s) for s in out] == [1] * 9
