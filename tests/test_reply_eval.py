@@ -121,3 +121,48 @@ def test_gen_writes_one_run_with_replies_and_budget(tmp_path, monkeypatch):
     assert seen["resets"] == 4
     assert fake_chat.STYLE["pr"] == (3, 0.4, "x")
     assert seen["calls"][0] == ("hi", 0.8, 4.0, 3, 90)
+
+
+def test_judge_reports_topic_and_argue_scores_words_time_and_repeated_emoji(tmp_path, monkeypatch, capsys):
+    import json
+    import types
+
+    import torch
+
+    monkeypatch.setattr(re_, "OUT", tmp_path)
+    monkeypatch.setattr(re_, "CHATS", [["m1", "m2"]])
+    monkeypatch.setattr(re_, "ARGUE", [["m3", "m4"]])
+    runs = [[["m1", "good 😂 one", 47], ["m2", "good 😂", 47]],
+            [["m3", "bad reply here", 94], ["m4", "bad", 0]]]
+    (tmp_path / "run.json").write_text(json.dumps(runs, ensure_ascii=False))
+
+    class Batch(dict):
+        def to(self, device):
+            return self
+
+    class Tok:
+        name_or_path = "other"
+
+        def convert_tokens_to_ids(self, t):
+            return int(t)
+
+        def apply_chat_template(self, messages, tokenize, add_generation_prompt, enable_thinking):
+            return messages[-1]["content"]
+
+        def __call__(self, prompts, return_tensors, padding):
+            return Batch(digit=torch.tensor([7 if "good" in p else 2 for p in prompts]))
+
+    def net(digit, logits_to_keep):
+        logits = torch.full((len(digit), 1, 10), -50.0)
+        logits[torch.arange(len(digit)), 0, digit] = 50.0
+        return types.SimpleNamespace(logits=logits)
+
+    fake = types.SimpleNamespace(WRITER="w", chat=lambda tok, system, user: tok.apply_chat_template(
+        [{"content": user}], False, True, False), q4=lambda name: (Tok(), net))
+    monkeypatch.setitem(sys.modules, "writer", fake)
+    re_.judge(["run"])
+    line = capsys.readouterr().out
+    assert "score 4.50 (topic 7.00, argue 2.00, n 4)" in line
+    assert "2.2 words" in line
+    assert "~2.0 s" in line
+    assert "emoji repeated next reply 1/2" in line
