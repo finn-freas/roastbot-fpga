@@ -119,3 +119,60 @@ def test_ours_first_falls_back_to_the_tokenizer_model(ours):
 def test_ours_first_of_empty_bytes_is_none(ours):
     o, _ = ours
     assert o.first(b"") is None
+
+
+def test_targets_writes_top_k_distributions_for_bot_tokens(ours, tmp_path, monkeypatch, capsys):
+    import json
+    import pickle
+    from types import SimpleNamespace
+
+    import numpy as np
+    import tok as T
+    import torch
+    import writer
+    from tokenizers import pre_tokenizers
+
+    o, t = ours
+    t.pre_tokenizer = pre_tokenizers.ByteLevel(add_prefix_space=True)
+    t.save(str(T.CHAT_TOK))
+    d = tmp_path / "data" / "people" / "pr"
+    d.mkdir(parents=True)
+    chat = {"turns": [[0, "hey there"], [1, "hello friend"]]}
+    for split in ("val", "train"):
+        (d / f"{split}.jsonl").write_text(json.dumps(chat) + "\n")
+    monkeypatch.setattr(kd_targets, "ROOT", tmp_path)
+    monkeypatch.setattr(kd_targets, "torch", SimpleNamespace(
+        tensor=lambda x, device=None: torch.tensor(x), no_grad=torch.no_grad))
+
+    class WTok:
+        all_special_ids = []
+        pad_token_id = None
+
+        def __call__(self, text, add_special_tokens=False):
+            return SimpleNamespace(input_ids=list(text.encode()))
+
+        def convert_ids_to_tokens(self, i):
+            return kd_targets.BE[i]
+
+    def net(input_ids, attention_mask):
+        lg = torch.full((*input_ids.shape, 256), -100.0)
+        lg[..., ord("h")] = 10.0
+        lg[..., ord("e")] = 5.0
+        return SimpleNamespace(logits=lg)
+
+    monkeypatch.setattr(writer, "q4", lambda name: (WTok(), net))
+    kd_targets.targets("pr", K=3, batch=2)
+    h, e = t.token_to_id("h"), t.token_to_id("e")
+    for split in ("val", "train"):
+        data = pickle.loads((d / f"kd_{split}.pkl").read_bytes())
+        assert data["K"] == 3
+        assert len(data["rows"]) == 1
+        pos, idx, prob = data["rows"][0]
+        assert len(pos) > 0 and list(pos) == sorted(pos)
+        assert idx.shape == prob.shape == (len(pos), 3)
+        assert (idx[:, 0] == h).all() and (idx[:, 1] == e).all()
+        assert np.allclose(prob.astype(np.float32).sum(1), 1.0, atol=1e-2)
+        assert (prob[:, 0] > prob[:, 1]).all()
+    out = capsys.readouterr().out
+    assert "bot tokens have a writer target (100%)" in out
+    assert "0 bot lines skipped" in out
