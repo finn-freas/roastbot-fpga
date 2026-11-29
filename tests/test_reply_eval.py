@@ -166,3 +166,81 @@ def test_judge_reports_topic_and_argue_scores_words_time_and_repeated_emoji(tmp_
     assert "2.2 words" in line
     assert "~2.0 s" in line
     assert "emoji repeated next reply 1/2" in line
+
+
+def _stub_writer(monkeypatch, tok, net):
+    import types
+
+    fake = types.SimpleNamespace(WRITER="w", chat=lambda t, system, user: user, q4=lambda name: (tok, net))
+    monkeypatch.setitem(sys.modules, "writer", fake)
+
+
+def test_compare_counts_wins_of_the_other_run_over_the_reference(tmp_path, monkeypatch, capsys):
+    import json
+    import types
+
+    import torch
+
+    monkeypatch.setattr(re_, "OUT", tmp_path)
+    ref = [[["m1", "ref one", 0], ["m2", "ref two", 0]]]
+    (tmp_path / "ref.json").write_text(json.dumps(ref))
+    (tmp_path / "good.json").write_text(json.dumps([[["m1", "good one", 0], ["m2", "good two", 0]]]))
+    (tmp_path / "tie.json").write_text(json.dumps(ref))
+
+    class Batch(dict):
+        def to(self, device):
+            assert device == "cuda:0"
+            return self
+
+    class Tok:
+        def convert_tokens_to_ids(self, t):
+            return "AB".index(t)
+
+        def __call__(self, prompts, return_tensors, padding):
+            return Batch(first_good=torch.tensor([float("A: good" in p) for p in prompts]),
+                         any_good=torch.tensor([float("good" in p) for p in prompts]))
+
+    def net(first_good, any_good, logits_to_keep):
+        logits = torch.zeros(len(first_good), 1, 2)
+        logits[:, 0, 0] = torch.where(any_good > 0, first_good * 40 - 20, torch.zeros_like(first_good))
+        return types.SimpleNamespace(logits=logits)
+
+    _stub_writer(monkeypatch, Tok(), net)
+    re_.compare("ref", ["good", "tie"])
+    lines = capsys.readouterr().out.splitlines()
+    assert "good vs ref: wins 100% of 2 messages" in lines[0]
+    assert "tie vs ref: wins 50% of 2 messages" in lines[1]
+
+
+def test_sense_averages_token_log_probability_and_counts_poor_replies(tmp_path, monkeypatch, capsys):
+    import json
+    import types
+
+    import torch
+
+    monkeypatch.setattr(re_, "OUT", tmp_path)
+    (tmp_path / "run.json").write_text(json.dumps([[["hello", "ok", 0], ["bye", "no", 0]]]))
+    real_tensor = torch.tensor
+    monkeypatch.setattr(torch, "tensor", lambda *a, device=None, **k: real_tensor(*a, **k))
+
+    class Tok:
+        padding_side = "left"
+        pad_token_id = None
+
+        def __call__(self, text, add_special_tokens):
+            ids = [3, 4] if text.startswith("Text") else [6] if text == " no" else [5]
+            return types.SimpleNamespace(input_ids=ids)
+
+    class Net:
+        def __call__(self, input_ids, attention_mask):
+            out = torch.full((input_ids.shape[0], input_ids.shape[1], 8), -30.0)
+            out[:, :, 5] = 0.0
+            return types.SimpleNamespace(logits=out)
+
+    tok = Tok()
+    _stub_writer(monkeypatch, tok, Net())
+    re_.sense(["run"])
+    line = capsys.readouterr().out
+    assert tok.padding_side == "right"
+    assert "run: sense -15.000 nats/token" in line
+    assert "1/2 replies below -4" in line
