@@ -271,3 +271,31 @@ def test_pipelined_best_reset_clears_the_board_best_and_the_overrun_flag():
     p.best_reset()
     assert not p.overrun
     assert p.link.calls[-1] == ("post_best", (), {"clear": True})
+
+
+def test_pipelined_make_room_posts_a_new_conversation_and_replays_the_recent_turns():
+    p = board(pipe=True)
+    p.hist = [T.BOS, T.YOU, 5, T.HIM, 6]
+    p.pos = C.NULL_BASE
+    p.make_room(10)
+    assert names(p) == ["post_new_conversation", "post_feed", "post_feed", "post_feed", "post_feed", "post_feed"]
+    assert p.hist == [T.BOS, T.YOU, 5, T.HIM, 6]
+    assert p.pos == len(p.hist)
+    p.link.calls.clear()
+    p.make_room(0)
+    assert p.link.calls == []
+
+
+def test_make_room_keeps_only_turns_within_the_window():
+    p = board()
+    p.hist = [T.YOU] + [5] * (C.KEEP + 4) + [T.HIM, 6]
+    p.pos = C.NULL_BASE
+    p.make_room(10)
+    assert p.hist == [T.BOS, T.HIM, 6]
+
+
+def test_plain_score_seq_scores_each_pair_through_the_board():
+    p = board()
+    p.link.score_after = lambda t, nxt: (t, nxt)
+    assert list(p.score_seq([(1, 2), (2, 3)])) == [(1, 2), (2, 3)]
+    assert p.pos == 2 and p.hist == [1, 2]
