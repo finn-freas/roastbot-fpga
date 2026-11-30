@@ -177,3 +177,37 @@ def test_reply_best_without_a_cap_hits_max_reply():
     p = chain_person({T.HIM: W[0], W[0]: W[0]})
     texts, used, win = best(p, n_best=1, budget=1000)
     assert len(texts[0].split()) == C.MAX_REPLY
+
+
+MOM_IDS = [W[0], W[1]]
+
+
+class MomTok(WordTok):
+    def __init__(self):
+        super().__init__({W[0]: "ur", W[1]: "mom", W[2]: "hi"})
+
+    def encode(self, text, add_special_tokens=False):
+        return SimpleNamespace(ids=list(MOM_IDS) if text.strip() == "ur mom" else [W[5]] * len(text.split()))
+
+
+def test_reply_best_forces_a_mom_start_after_an_insult(monkeypatch):
+    monkeypatch.delenv("FB_MOM_START", raising=False)
+    p = chain_person({T.HIM: W[2], W[2]: T.YOU})
+    texts, _, _ = best(p, MomTok(), text="fuck you", n_best=2)
+    assert p.last_cands[0][0].startswith("ur mom")
+    assert p.last_cands[1][0] == "hi"
+    assert texts == ["hi"]
+
+
+def test_reply_best_does_not_force_a_mom_start_without_an_insult(monkeypatch):
+    monkeypatch.delenv("FB_MOM_START", raising=False)
+    p = chain_person({T.HIM: W[2], W[2]: T.YOU})
+    best(p, MomTok(), text="hello there", n_best=2)
+    assert all(not t.startswith("ur mom") for t, _ in p.last_cands)
+
+
+def test_reply_best_mom_start_can_be_turned_off(monkeypatch):
+    monkeypatch.setenv("FB_MOM_START", "0")
+    p = chain_person({T.HIM: W[2], W[2]: T.YOU})
+    best(p, MomTok(), text="fuck you", n_best=2)
+    assert all(not t.startswith("ur mom") for t, _ in p.last_cands)
