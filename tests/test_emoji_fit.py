@@ -1,4 +1,5 @@
 import json
+import math
 import random
 import sys
 from pathlib import Path
@@ -109,3 +110,65 @@ def test_main_writes_dataset_from_cached_scores(tmp_path, monkeypatch, capsys):
         assert all(len(c) == 4 and c[0] == [0, "yo"] for c in got)
     texts = [t for line in (dst / "train.jsonl").read_text().splitlines() for k, t in json.loads(line)["turns"] if k == 1]
     assert any(t.split(" ")[-1] in ef.EMOJI or t[-1] in "".join(ef.EMOJI) for t in texts)
+
+
+class _Batch(dict):
+    def to(self, device):
+        self["device"] = device
+        return self
+
+
+def _score_stubs(monkeypatch, prompts):
+    import types
+
+    import torch
+
+    class Tok:
+        def convert_tokens_to_ids(self, c):
+            return ef.LETTERS.index(c)
+
+        def __call__(self, ps, return_tensors, padding):
+            prompts.append(list(ps))
+            return _Batch(n=len(ps))
+
+    class Out:
+        def __init__(self, n):
+            base = torch.arange(len(ef.LETTERS), dtype=torch.float)
+            self.logits = base.repeat(n, 3, 1)
+
+    class Net:
+        def __call__(self, n, device, logits_to_keep):
+            assert device == "cuda:0" and logits_to_keep == 1
+            return Out(n)
+
+    fake = types.ModuleType("writer")
+    fake.chat = lambda tok, system, user: user
+    monkeypatch.setitem(sys.modules, "writer", fake)
+    return Tok(), Net()
+
+
+def test_score_runs_the_model_and_writes_the_cache(tmp_path, monkeypatch):
+    prompts = []
+    tok, net = _score_stubs(monkeypatch, prompts)
+    data = {"train": [[[0, "hi"], [1, "yo 💀"], [0, "ok"], [1, "bye"]]], "val": [[[1, "x"]]]}
+    cache = tmp_path / "scores.json"
+    spots, scores = ef.score(data, cache, lambda: (tok, net))
+    assert spots == [("train", 0, 1), ("train", 0, 3), ("val", 0, 0)]
+    assert len(scores) == 3 and all(len(s) == len(ef.LETTERS) for s in scores)
+    assert all(abs(sum(math.exp(v) for v in s) - 1) < 1e-4 for s in scores)
+    assert scores[0] == sorted(scores[0])
+    assert json.loads(cache.read_text()) == scores
+    assert len(prompts) == 1 and len(prompts[0]) == 3
+    assert "B: yo\n" in prompts[0][0] + "\n" and "💀" not in prompts[0][0].split("Which emoji")[0]
+    assert "A. (no emoji)" in prompts[0][0] and "B. 💀" in prompts[0][0]
+
+
+def test_score_recomputes_a_cache_of_the_wrong_length(tmp_path, monkeypatch):
+    prompts = []
+    tok, net = _score_stubs(monkeypatch, prompts)
+    data = {"train": [[[0, "hi"], [1, "yo"]]], "val": []}
+    cache = tmp_path / "scores.json"
+    cache.write_text("[[0.1], [0.2]]")
+    _, scores = ef.score(data, cache, lambda: (tok, net))
+    assert len(scores) == 1 and len(scores[0]) == len(ef.LETTERS)
+    assert json.loads(cache.read_text()) == scores
