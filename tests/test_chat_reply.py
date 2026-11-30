@@ -211,3 +211,15 @@ def test_reply_best_mom_start_can_be_turned_off(monkeypatch):
     p = chain_person({T.HIM: W[2], W[2]: T.YOU})
     best(p, MomTok(), text="fuck you", n_best=2)
     assert all(not t.startswith("ur mom") for t, _ in p.last_cands)
+
+
+def test_reply_best_mmi_rescoring_runs_and_keeps_a_good_candidate():
+    p = chain_person({T.HIM: W[2], W[2]: W[3], W[3]: T.YOU})
+    p.mmi = True
+    p.base = 0
+    texts, used, win = best(p, n_best=3, budget=100)
+    assert texts == [f"w{W[2]} w{W[3]}"]
+    assert p.base == 0
+    assert p.said == [[W[2], W[3]]]
+    assert p.hist[-3:] == [T.HIM, W[2], W[3]]
+    assert all(ok for _, ok in p.last_cands)
