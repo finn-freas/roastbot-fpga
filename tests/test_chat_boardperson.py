@@ -299,3 +299,107 @@ def test_plain_score_seq_scores_each_pair_through_the_board():
     p.link.score_after = lambda t, nxt: (t, nxt)
     assert list(p.score_seq([(1, 2), (2, 3)])) == [(1, 2), (2, 3)]
     assert p.pos == 2 and p.hist == [1, 2]
+
+
+class UploadLink(Link):
+    def __init__(self, check, version=4):
+        super().__init__()
+        self.check = check
+        self.version = version
+
+    def checksum(self, addr, n):
+        self.calls.append(("checksum", (addr, n), {}))
+        return self.check(self)
+
+    def ping(self):
+        self.calls.append(("ping", (), {}))
+        return {"version": self.version}
+
+
+class FakeImage:
+    words = list(range(T.VOCAB + 8))
+    sym = {"score_w": (4, T.VOCAB)}
+
+    def bytes(self):
+        return bytes(range(256)) * (8 * len(self.words) // 256 + 1)
+
+
+IMG = FakeImage().bytes()
+
+
+@pytest.fixture
+def model_dir(tmp_path, monkeypatch):
+    import pickle
+
+    import board as B
+    import pack as P
+    import torch
+    import train as TR
+
+    torch.manual_seed(2)
+    cfg = {"dim": 256, "hidden": 256, "layers": 2, "heads": 8, "kv_heads": 2, "vocab": T.VOCAB, "seq": 16, "dropout": 0.0}
+    net = TR.Net(cfg).eval()
+    x = torch.randint(0, cfg["vocab"], (4, cfg["seq"]))
+    fmt, _ = B.calibrate(net, x)
+    p = B.quantize(net, fmt)
+    B.kv8_calibrate(p, [[int(t) for t in x[0]]])
+    (tmp_path / "pr_board.pkl").write_bytes(pickle.dumps(p))
+    monkeypatch.setattr(C, "MODELS", tmp_path)
+    monkeypatch.setattr(P, "build", lambda p: (FakeImage(), None))
+    return tmp_path
+
+
+def good_checksum(self):
+    import link as L
+
+    return L.checksum(IMG)
+
+
+def calls(lk, name):
+    return [c for c in lk.calls if c[0] == name]
+
+
+def test_init_uploads_only_the_score_table_when_the_board_checksum_matches(model_dir):
+    lk = UploadLink(good_checksum)
+    logs = []
+    C.BoardPerson("pr", lk, log=logs.append)
+    assert not logs
+    writes = calls(lk, "write_bytes")
+    assert len(writes) == 1
+    assert writes[0][1] == (4, IMG[32:32 + 8 * T.VOCAB])
+    order = [c[0] for c in lk.calls]
+    assert order[order.index("checksum") + 1:] == ["init_engine", "emoji_table", "new_conversation", "ping", "window"]
+
+
+def test_init_uploads_the_whole_image_when_the_checksum_differs(model_dir):
+    seen = []
+
+    def check(self):
+        seen.append(1)
+        return 0 if len(seen) == 1 else good_checksum(self)
+
+    lk = UploadLink(check)
+    logs = []
+    C.BoardPerson("pr", lk, log=logs.append)
+    assert len(logs) == 1 and "uploading" in logs[0]
+    writes = calls(lk, "write_bytes")
+    assert len(writes) == 2 and writes[1][1] == (0, IMG)
+    assert calls(lk, "checksum")[0][1] == (0, len(FakeImage.words))
+
+
+def test_init_raises_when_the_uploaded_image_still_fails_its_checksum(model_dir):
+    lk = UploadLink(lambda self: 0)
+    with pytest.raises(IOError, match="failed its checksum"):
+        C.BoardPerson("pr", lk, log=lambda m: None)
+    assert len(calls(lk, "write_bytes")) == 2
+    assert not calls(lk, "init_engine")
+
+
+@pytest.mark.parametrize("version,env,mmi,pipe", [(2, "1", False, False), (3, "1", True, False),
+                                                  (4, "0", True, False), (4, "1", True, True)])
+def test_init_enables_mmi_and_pipeline_by_firmware_version(model_dir, monkeypatch, version, env, mmi, pipe):
+    monkeypatch.setenv("FB_PIPE", env)
+    lk = UploadLink(good_checksum, version)
+    p = C.BoardPerson("pr", lk, log=lambda m: None)
+    assert (p.mmi, p.pipe) == (mmi, pipe)
+    assert bool(calls(lk, "window")) == mmi
