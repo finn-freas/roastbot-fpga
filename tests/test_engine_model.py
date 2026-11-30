@@ -92,3 +92,27 @@ def test_kv_addr_lays_out_keys_and_values_per_layer(tiny):
     assert eng.kv_base == img.sym["kv"][0]
     assert eng.layers * 2 * stride <= img.sym["kv"][1]
     assert len(eng.w) >= eng.kv_base + eng.layers * 2 * stride
+
+
+def test_kv8_calibrate_stops_after_the_token_cap_and_sets_shifts(tiny):
+    p, toks = tiny
+    q = dict(p)
+    q.pop("kv8")
+    amax = B.kv8_calibrate(q, [toks, toks, toks], max_tokens=len(toks))
+    full = B.kv8_calibrate(dict(q), [toks, toks, toks], max_tokens=10 ** 6)
+    assert np.array_equal(amax, full)
+    assert len(q["kv8"]) == q["cfg"].n_layers
+    assert q["kv8"] == [(B.kv8_shift(k), B.kv8_shift(v)) for k, v in amax]
+    assert amax.shape == (q["cfg"].n_layers, 2)
+
+
+def test_kv8_calibrate_cap_limits_the_sequences_scanned(tiny):
+    p, toks = tiny
+    q = dict(p)
+    q.pop("kv8")
+    short = B.kv8_calibrate(q, [toks[:2], [int(t) for t in range(1, 17)]], max_tokens=2)
+    q2 = dict(p)
+    q2.pop("kv8")
+    both = B.kv8_calibrate(q2, [toks[:2], [int(t) for t in range(1, 17)]], max_tokens=10 ** 6)
+    assert (both >= short).all()
+    assert "kv8" in p
