@@ -450,6 +450,11 @@ def test_read_image_replaces_an_existing_suffix(tmp_path):
     assert link.read_image(["link.py", "load", str(tmp_path / "pr_board.pt")]) == b"\x09"
 
 
+def test_read_image_accepts_the_image_file_name(tmp_path):
+    (tmp_path / "pr_board.sdram.bin").write_bytes(b"\x05\x06")
+    assert link.read_image(["link.py", "load", str(tmp_path / "pr_board.sdram.bin")]) == b"\x05\x06"
+
+
 def test_read_image_reports_a_missing_image(tmp_path):
     with pytest.raises(SystemExit) as e:
         link.read_image(["link.py", "load", str(tmp_path / "none")])

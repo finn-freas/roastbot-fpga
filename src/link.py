@@ -332,7 +332,9 @@ USAGE = "usage: python src/link.py ping | load models/pr_board"
 def read_image(argv):
     if len(argv) < 3:
         sys.exit(USAGE)
-    path = Path(argv[2]).with_suffix(".sdram.bin")
+    path = Path(argv[2])
+    if not path.name.endswith(".sdram.bin"):
+        path = path.with_suffix(".sdram.bin")
     if not path.is_file():
         sys.exit(f"{path} not found; build it with pack.py first")
     return path.read_bytes()
