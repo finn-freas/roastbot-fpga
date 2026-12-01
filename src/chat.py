@@ -182,6 +182,7 @@ class Person:
         pass
 
     def reset(self):
+        self.v2_ctx = []
         self.said = []
         self.bot_msgs = self.bot_emoji = 0
         self.bot_mass = []
@@ -392,7 +393,7 @@ def reply_best(person, tok, text, temp, cut, rng=None, emoji=None, n_best=BEST_N
     p0 = person.pos
     person.best_reset()
     cands, used, last, moms, means, sums, lps, eps = [], 0, -1, [], {}, {}, {}, {}
-    if person.pos == 0 or not hasattr(person, "v2_ctx"):
+    if not hasattr(person, "v2_ctx"):
         person.v2_ctx = []
     person.v2_ctx.append([0, text])
     no_mom = not AGGRO.search(text.replace("’", "'")) or any(has_mom(tok, r) for r in person.said[-MOM_GAP:])
