@@ -2,7 +2,7 @@
 
 A chatbot that roasts you, running entirely on a $50 FPGA board (Sipeed Tang Nano 20K). It was originally built as a chatbot trained on one of my friend's texts, and I loved it so much I decided to make a new one dedicated to roasting you (yeah-my friend was good at that). The hardware is written to hold the whole model on the FPGA, so the board works on its own.
 
-Be warned, the chatbot is pretty rude
+Be warned, the chatbot is pretty mean
 
 ```
 you> fuck you
@@ -19,7 +19,7 @@ It's a 16-layer, 12-million-parameter language model.
 - the board's replies match a Python model of the hardware bit for bit
 - built with the open-source tools (Yosys, nextpnr, Verilator, cocotb), no vendor IDE
 
-**[How it works →](docs/how-it-works.md)** (the model, how it was trained, the hardware, and results)
+**[How it works →](docs/how-it-works.md)** 
 
 Here's what the hardware looks like in Vivado's schematic viewer. Vivado can't build for the Gowin chip on this board, so I only had it read the SystemVerilog and draw it (on a stand-in Artix-7 part). The boxes are plain registers, muxes, adders and multipliers, not what actually ends up on the chip, and the Gowin PLL is just an empty box. The real build is Yosys and nextpnr.
 
