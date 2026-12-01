@@ -1,8 +1,8 @@
 # roastbot-fpga
 
-A chatbot that roasts you, running entirely on a $50 FPGA board (Sipeed Tang Nano 20K). It was first built as a chatbot trained on one person's texts, and then reduced to a bot that only roasts the person talking to it. The hardware is written to hold the whole model on the FPGA, so the board works on its own.
+A chatbot that roasts you, running entirely on a $50 FPGA board (Sipeed Tang Nano 20K). It was originally built as a chatbot trained on one of my friend's texts, and I loved it so much I decided to make a new one dedicated to roasting you (yeah-my friend was good at that). The hardware is written to hold the whole model on the FPGA, so the board works on its own.
 
-The replies are deliberately rude.
+Be warned, the chatbot is pretty rude
 
 ```
 you> fuck you
@@ -11,8 +11,7 @@ you> ur just a bot
 roast bot> so you lost to a tiny little piece of plastic and still can't get a joke? fuckin pathetic 😤
 ```
 
-It's a 16-layer, 12-million-parameter language model, and the FPGA does all of it.
-The laptop just sends your message over USB and prints the answer (but you don't need a laptop!)
+It's a 16-layer, 12-million-parameter language model.
 
 - **12,067,072 parameters** (16 layers, 4-bit weights)
 - a reply takes about **8 seconds** (the board writes six replies on its own, word after word, and the laptop picks the one that fits what you said)
