@@ -24,10 +24,10 @@ def encode_sessions(tok, path):
         enc = tok.encode_batch([t for _, t in turns], add_special_tokens=False)
         ids, lab = [T.BOS], [False]
         for (s, _), e in zip(turns, enc):
-            ids.append(T.HIM if s == 1 else T.YOU)
+            ids.append(T.HIM if s in (1, 2) else T.YOU)
             lab.append(True)
             ids += e.ids
-            lab += [s == 1] * len(e.ids)
+            lab += [s in (1, 3)] * len(e.ids)
         ids.append(T.YOU)
         lab.append(True)
         out.append((np.array(ids, np.int64), np.array(lab, bool)))
@@ -163,7 +163,13 @@ def main():
     ap.add_argument("--gen", default=str(T.TOK / "train.bin"), help="general chat stream for --mix")
     ap.add_argument("--kd", type=float, default=0.0,
                     help="weight of the writer's next-token guesses (data/people/<person>/kd_train.pkl)")
+    ap.add_argument("--data", default="", help="data folder instead of data/people/<person> (files are still "
+                                                "named <person>.pt / <person>_board.pkl in --out)")
+    ap.add_argument("--save-at", default="",
+                    help="steps (comma-separated) at which the current weights are also exported, as the end of the "
+                         "run is (QAT weights, integer board model, int check), to <--out>_<step//1000>k")
     a = ap.parse_args()
+    save_at = {int(s) for s in a.save_at.split(",") if s}
     torch.manual_seed(a.seed)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -178,7 +184,7 @@ def main():
         with torch.no_grad():
             for tid, _, old in json.loads(slots.read_text()):
                 net.emb.weight[tid] = net.emb.weight[old].mean(0)
-    d = ROOT / "data" / "people" / a.person
+    d = Path(a.data) if a.data else ROOT / "data" / "people" / a.person
     tr, va = encode_sessions(tok, d / "train.jsonl"), encode_sessions(tok, d / "val.jsonl")
     print(f"{a.person}: train {sum(len(i) for i, _ in tr)} tokens ({sum(l.sum() for _, l in tr)} labelled), "
           f"val {sum(len(i) for i, _ in va)}", flush=True)
@@ -229,6 +235,11 @@ def main():
             print(f"step {step} val {vl:.4f} ppl {math.exp(vl):.2f} ({nv} tok) {time.time() - t0:.0f}s{mark}", flush=True)
             if bad >= a.patience:
                 break
+        if step in save_at:
+            snap = Path(f"{a.out.rstrip('/')}_{step // 1000}k" if step % 1000 == 0 else f"{a.out.rstrip('/')}_{step}")
+            net.eval()
+            export(a, net, c, va, tr, Stream(a.gen, c["seq"], a.seed + 7), tok, snap, vl_at(log, step), step, log)
+            net.train()
         x, y, *kdb = data.batch(a.batch - n_gen - n_syn - n_bst)
         if n_bst:
             bx, by = bst.batch(n_bst)
@@ -256,6 +267,16 @@ def main():
 
     net.load_state_dict(best_state)
     net.eval()
+    export(a, net, c, va, tr, gen, tok, out, best, None, log)
+
+
+def vl_at(log, step):
+    return next((r["val"] for r in reversed(log) if r["step"] == step), float("nan"))
+
+
+def export(a, net, c, va, tr, gen, tok, out, best, step=None, log=None):
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
     torch.save({"config": c, "state": net.state_dict(), "qat": True}, out / f"{a.person}.pt")
     cal = [torch.from_numpy(i[:c["seq"]][None]).cuda() for i, _ in va[:64]]
     fmt = {k: 0 for k in B.FMT_KEYS}
@@ -274,6 +295,8 @@ def main():
                                       "did you finish the homework", "im so tired"])
     rep = {"person": a.person, "best_val_nll": best, "best_val_ppl": math.exp(best), "fmt": fmt, "amax": amax,
            "int_check": chk, "memory": mm, "log": log}
+    if step is not None:
+        rep.update({"snapshot_step": step, "val_nll_at_step": best, "args": vars(a)})
     (out / f"{a.person}.json").write_text(json.dumps(rep, indent=1))
     print(json.dumps({k: rep[k] for k in ["best_val_ppl", "fmt", "int_check", "memory"]}, indent=1))
     for s in samples:

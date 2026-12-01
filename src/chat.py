@@ -35,6 +35,7 @@ EMOJI_SCORE = {"pr": -1.0}
 
 KEEP = 256
 MMI_TOP, MMI_LAM = 3, 0.5
+MMI_PEN = os.environ.get("FB_MMI_PEN", "0") == "1"
 NULL_BASE = 512 - (MAX_REPLY + 8)
 EMOJI_PRIOR = 3
 EMOJI_GAIN_MAX = 64.0
@@ -131,6 +132,7 @@ class Person:
         piece = {(tuple(tk.encode(t, add_special_tokens=False).ids) if t.startswith(" ") else (tk.token_to_id(t),)): b
                  for t, b in SAY_MORE.get(key, {}).items()}
         extra = {i: FRAGMENT for i in range(T.VOCAB) if "�" in tk.decode([i])}
+        self.fragment = set(extra)
         extra.update({i[0]: b for i, b in piece.items() if len(i) == 1 and i[0] is not None})
         self.w_q = B.score_table(mdir, key, T.VOCAB, lam, alpha, extra)
         if key in EMOJI_SCORE:
@@ -149,7 +151,8 @@ class Person:
         scale = emoji_scale(emoji)
         if not self.emoji_rate or scale == 0:
             return self.emoji_corr * scale
-        target = min(0.9, self.emoji_rate * scale)
+        quota = float(os.environ.get("FB_EMOJI_QUOTA", "0.50")) * emoji / 0.5
+        target = min(0.9, max(self.emoji_rate * scale, 1.25 * quota))
         need = (target * (self.bot_msgs + EMOJI_HORIZON) - self.bot_emoji) / EMOJI_HORIZON
         if need <= 0:
             return EMOJI_GAIN_MIN
@@ -302,7 +305,7 @@ def loops(toks):
 MOM = re.compile(r"\b(your|ur|yo|you're|you’re) (mom|mama|momma|moms)\b")
 MOM_GAP = 6
 MOM_START = {"pr": [" ur mom", " your mom", " i had your mom"]}
-MOM_SLACK = float(os.environ.get("FB_MOM_SLACK", "0"))
+MOM_SLACK = float(os.environ.get("FB_MOM_SLACK", "0" if os.environ.get("FB_PICK", "v2") == "off" else "-200"))
 AGGRO = re.compile(r"\b(fuck|f\*ck|fk|stfu|shut (up|it)|hate|stupid|dumb|trash|suck|ugly|annoying|bitch|loser|idiot|"
                    r"cringe|mid|lame|weak|garbage|go away|stop talking|screw|unplug|fry|beat you|not funny|"
                    r"(just|only|a|little|lil|dumb|stupid) (a )?bot|toaster|calculator|ratio|my mom|my mama|my moms|"
@@ -319,6 +322,54 @@ def blocked(tok, toks):
     return bool(BLOCK.search(tok.decode(toks)))
 
 
+ROAST_ONLY = os.environ.get("FB_ROAST_ONLY", "0") in ("1", "2", "3", "4")
+SENSE_RULES = os.environ.get("FB_ROAST_ONLY", "0") in ("2", "3", "4")
+SENSE_RULES3 = os.environ.get("FB_ROAST_ONLY", "0") in ("3", "4")
+NEED_MARK = os.environ.get("FB_ROAST_ONLY", "0") in ("1", "2", "3")
+PICK = os.environ.get("FB_PICK", "v2")
+PICK = "" if PICK == "off" else PICK
+COMBO = {"c2": {"lp": 1.7661, "mmi": 1.0061, "pmi": -0.7670, "board": 0.0013232, "len": -0.020435},
+         "c21": {"lp": 1.7884, "mmi": 0.6500, "pmi": -1.1627, "board": 0.0011078, "len": -0.083441}}
+Q2N = math.log(2) / 256
+NEG = re.compile(r"\b(?:havent|haven't|haven’t|didnt|didn't|didn’t|never|dont|don't|don’t|cant|can't|can’t|not|wasnt|"
+                 r"wasn't|wasn’t|isnt|isn't|isn’t|wont|won't|won’t)\s+(?:even\s+|at\s+all\s+)?([a-z]{3,})", re.I)
+NEG_ANY = re.compile(r"\b(?:no|not|never|n't|n’t|nt|dont|didnt|havent|cant|wont|isnt|wasnt)\b|n't\b|n’t\b", re.I)
+TOO = re.compile(r"\b(fuck you|hate you)\s+(too|more)\b", re.I)
+NUM = re.compile(r"\d+")
+SELF_Q = re.compile(r"^\s*(who|what|whats|what's|how|where|when|why|are|do|did|can|will|would|have)\b.*\b(you|your|u|ur)\b",
+                    re.I)
+FIRST = re.compile(r"\b(i|i'm|i’m|im|me|my|mine|myself)\b", re.I)
+ROAST = re.compile(r"\b(fuck\w*|shit\w*|ass\b|\w+ass\b|asshole|bitch\w*|damn\w*|goddamn|hell|idiot\w*|dumb\w*|stupid|"
+                   r"loser|trash|garbage|pathetic|ugly|fat\w*|lazy|clown|cringe|bozo|weak|crybaby|cry|crying|nerd|"
+                   r"moron|suck\w*|lame|broke|brain ?cells?|no brain|look(s|ing)? like|smell\w*|mid|"
+                   r"embarrass\w*|disaster|joke|l+mao|cooked|ratio|skill issue|nobody (cares|asked)|clueless|"
+                   r"useless|worthless|dork|creep\w*|cope|seethe|bum|wannabe|toddler|baby|nap)\b", re.I)
+
+
+def roast_bad(msg, reply):
+    if NEED_MARK and not ROAST.search(reply):
+        return True
+    w = [x for x in re.findall(r"[a-z'’]+", reply.lower()) if len(x) >= 3]
+    m = set(re.findall(r"[a-z'’]+", msg.lower()))
+    rest = [x for x in w if x not in m]
+    if len(w) >= 2 and len(rest) < 2:
+        return True
+    if SENSE_RULES:
+        if set(NUM.findall(reply)) - set(NUM.findall(msg)):
+            return True
+        if SELF_Q.search(msg) and not FIRST.search(reply):
+            return True
+    if SENSE_RULES3:
+        for verb in NEG.findall(msg):
+            stem = verb.lower()[:5]
+            if re.search(r"\b" + re.escape(stem), reply.lower()) and not NEG_ANY.search(reply):
+                return True
+        m2 = TOO.search(reply)
+        if m2 and m2.group(1).lower() not in msg.lower():
+            return True
+    return False
+
+
 def has_mom(tok, toks):
     return bool(MOM.search(tok.decode(toks).lower()))
 
@@ -330,6 +381,7 @@ def mom_bad(person, tok, toks, text):
 
 def reply_best(person, tok, text, temp, cut, rng=None, emoji=None, n_best=BEST_N, budget=None):
     emoji = EMOJI_LEVEL.get(person.key, 0.5) if emoji is None else emoji
+    globals()["CUR_EMOJI"] = emoji
     budget = BUDGET.get(person.key, BEST_BUDGET) if budget is None else budget
     ids = ([T.BOS] if person.pos == 0 else []) + [T.YOU] + tok.encode(text, add_special_tokens=False).ids + [T.HIM]
     person.make_room(len(ids) + MAX_REPLY)
@@ -339,7 +391,10 @@ def reply_best(person, tok, text, temp, cut, rng=None, emoji=None, n_best=BEST_N
     person.feed(ids[:-1])
     p0 = person.pos
     person.best_reset()
-    cands, used, last, moms, means, sums = [], 0, -1, [], {}, {}
+    cands, used, last, moms, means, sums, lps, eps = [], 0, -1, [], {}, {}, {}, {}
+    if person.pos == 0 or not hasattr(person, "v2_ctx"):
+        person.v2_ctx = []
+    person.v2_ctx.append([0, text])
     no_mom = not AGGRO.search(text.replace("’", "'")) or any(has_mom(tok, r) for r in person.said[-MOM_GAP:])
     starts = MOM_START.get(person.key) if os.environ.get("FB_MOM_START", "1") == "1" else None
     force = [] if no_mom or not starts else tok.encode(starts[person.bot_msgs % len(starts)],
@@ -353,11 +408,13 @@ def reply_best(person, tok, text, temp, cut, rng=None, emoji=None, n_best=BEST_N
         queue = list(force) if k == 0 else []
         nxt, em, total, sc = person.score_after(T.HIM, queue.pop(0)) if queue else person.step(T.HIM)
         fed, msgs, cur, n, prev, mass, cur_mass, ok, scored = [], [], [], 0, T.HIM, [], 0.0, True, []
+        tsc = []
         while n < MAX_REPLY:
             if not EMOJI[prev]:
                 cur_mass += em / max(total, 1)
             person.score(sc)
             scored.append(nxt)
+            tsc.append(int(sc))
             n += 1
             if used + n > lim:
                 ok = False
@@ -386,6 +443,8 @@ def reply_best(person, tok, text, temp, cut, rng=None, emoji=None, n_best=BEST_N
         used += n
         last = k
         good = ok and not loops(fed) and not mom_bad(person, tok, fed, text) and not blocked(tok, fed)
+        if good and ROAST_ONLY and not (k == 0 and force):
+            good = not roast_bad(text, tok.decode([t for t in fed if t != T.HIM]))
         if good and person.acc[1] and has_mom(tok, fed):
             moms.append((person.acc[0] / person.acc[1], k))
         if k == 0 and force:
@@ -393,9 +452,14 @@ def reply_best(person, tok, text, temp, cut, rng=None, emoji=None, n_best=BEST_N
         if good and person.acc[1]:
             means[k] = person.acc[0] / person.acc[1]
             sums[k] = (person.acc[0] - sum(int(person.w_q[t]) for t in scored), scored)
+            lps[k] = [x - int(person.w_q[t]) for x, t in zip(tsc, scored)]
         win = person.cand_end(good)
         cands.append((fed, msgs, mass, ok))
     top = sorted(means, key=lambda c: -means[c])[:MMI_TOP] if getattr(person, "mmi", True) else []
+    if PICK == "lp":
+        top = []
+    elif (PICK in COMBO or PICK == "v2") and getattr(person, "mmi", True):
+        top = list(means)
     moved = len(top) > 1
     if moved:
         person.window(NULL_BASE)
@@ -408,9 +472,42 @@ def reply_best(person, tok, text, temp, cut, rng=None, emoji=None, n_best=BEST_N
         for c, rs in zip(top, seqs):
             s, toks = sums[c]
             s0 = sum(r[3] - int(person.w_q[b]) for r, b in zip(rs, toks))
-            mi[c] = (s - MMI_LAM * s0) / len(toks)
+            pen = 0
+            if MMI_PEN:
+                frag = round(FRAGMENT * math.log2(math.e) * 256)
+                pen = sum(int(person.w_q[b]) - int(person.w_base[b]) + (frag if b in person.fragment else 0)
+                          for b in toks)
+            mi[c] = (s - MMI_LAM * s0 + pen) / len(toks)
+            eps[c] = [r[3] - int(person.w_q[b]) for r, b in zip(rs, toks)]
+            if PICK in COMBO:
+                w, lp, e = COMBO[PICK], s / len(toks) * Q2N, s0 / len(toks) * Q2N
+                mi[c] = (w["lp"] * lp + w["mmi"] * (lp - 0.5 * e) + w["pmi"] * (lp - e) + w["board"] * means[c]
+                         + w["len"] * (len(toks) - 1))
         person.window(0)
         win = max(top, key=lambda c: mi[c])
+    if PICK == "v2" and len(means) > 1 and eps:
+        import picker_v2
+        vtext = {c: " / ".join(tok.decode(m).strip() for m in cands[c][1] if m) for c in means}
+        mw = set(re.findall(r"[a-z'’]+", text.lower()))
+        ok_c = [c for c in means if len([w for w in re.findall(r"[a-z'’]+", vtext[c].lower())
+                                          if len(w) >= 3 and w not in mw]) >= 2] or list(means)
+        nrep = int(os.environ.get("FB_NO_REPEAT", "3"))
+        if nrep:
+            recent = {picker_v2.key5(t) for t in [t for sp, t in person.v2_ctx[:-1] if sp == 1][-nrep:]}
+            ok_c = [c for c in ok_c if picker_v2.key5(vtext[c]) not in recent] or ok_c
+        equota = min(0.9, float(os.environ.get("FB_EMOJI_QUOTA", "0.50")) * emoji / 0.5)
+        ok_c = [c for c in ok_c if not picker_v2.EMOJI.search(vtext[c]) or picker_v2.emoji_ok(vtext[c])] or ok_c
+        eok = [c for c in ok_c if picker_v2.emoji_ok(vtext[c])]
+        if eok and person.bot_emoji < equota * (person.bot_msgs + 1):
+            ok_c = eok
+        def _ae(c):
+            keep = range(len(lps[c]))
+            if picker_v2.weights().get("emoji_excluded"):
+                keep = [i for i, t in enumerate(sums[c][1]) if not EMOJI[t]] or list(keep)
+            return [lps[c][i] * Q2N for i in keep], [eps[c][i] * Q2N for i in keep]
+        win = max(ok_c, key=lambda c: picker_v2.score(person.v2_ctx, vtext[c], *_ae(c), sys.modules[__name__]))
+    if PICK == "lp" and len(means) > 1:
+        win = max(means, key=lambda c: sums[c][0] / len(sums[c][1]))
     if moms and win in means and max(moms)[0] >= means[win] - MOM_SLACK:
         win = max(moms)[1]
     if win != last:
@@ -426,6 +523,7 @@ def reply_best(person, tok, text, temp, cut, rng=None, emoji=None, n_best=BEST_N
     person.bot_msgs += len(msgs)
     person.bot_emoji += sum(any(EMOJI[t] for t in m) for m in msgs)
     person.last_cands = [(" / ".join(tok.decode(m).strip() for m in c[1] if m), c[3]) for c in cands]
+    person.v2_ctx.append([1, " / ".join(tok.decode(m).strip() for m in msgs)])
     return [tok.decode(m).strip() for m in msgs], used, win
 
 
