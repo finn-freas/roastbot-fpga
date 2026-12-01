@@ -22,8 +22,6 @@ The laptop just sends your message over USB and prints the answer (but you don't
 
 **[How it works →](docs/how-it-works.md)** (the model, how it was trained, the hardware, and results)
 
-## Schematics
-
 Vivado's schematic view of the SystemVerilog in `rtl/`. Vivado cannot target the Gowin chip on the Tang Nano 20K, so the sources were only elaborated for a stand-in Artix-7 part: the boxes are generic registers, multiplexers, adders and multipliers, not placed hardware, and the Gowin PLL and SDRAM clock cell are empty boxes. The board itself is built with Yosys and nextpnr.
 
 **Top level**: the host link, the engine, the SDRAM controller and clock crossing, the PLL and resets.
@@ -37,8 +35,6 @@ Vivado's schematic view of the SystemVerilog in `rtl/`. Vivado cannot target the
 **Matrix-vector unit**: the 16 lane multipliers, the adder tree, the group scale and the requantise multipliers.
 
 ![Matrix-vector unit schematic](docs/img/vivado_mv_unit.png)
-
-## Running it
 
 The trained model and a tested bitstream are in the repo, so you don't need to train or build
 anything:
@@ -57,8 +53,6 @@ with `--seed <number>`. To build the bitstream yourself, run `scripts/build_boar
 placement seed places, so try a few (`SEED=6 scripts/build_board.sh`), and check the SDRAM
 timing on the board with `scripts/sdram_diag.py` before you trust it.
 
-## Chat commands
-
 Lines that start with `/` are commands, not messages:
 
 | Command | |
@@ -74,8 +68,6 @@ Lines that start with `/` are commands, not messages:
 
 A bad value prints a message and leaves the setting as it was.
 
-## Checking the board
-
 `link.py`, `chat.py --board` and the board scripts open the Tang Nano 20K's second USB serial port at 1,000,000 baud. The port is the `/dev/serial/by-id/*SIPEED*if01*` device when one exists and `/dev/ttyUSB1` otherwise. If the port cannot be opened, the tools print the reason and exit.
 
 ```bash
@@ -87,8 +79,6 @@ python scripts/sdram_diag.py [rounds [words]]    # SDRAM read/write test (defaul
 ```
 
 `chat.py --board` uploads the model itself when the board does not hold it. `FB_MODELS` points the chat tools at another models directory.
-
-## What's in here
 
 | Folder | What it has |
 |-|-|
