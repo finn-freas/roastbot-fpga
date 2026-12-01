@@ -15,24 +15,24 @@ It's a 16-layer, 12-million-parameter language model, and the FPGA does all of i
 The laptop just sends your message over USB and prints the answer (but you don't need a laptop!)
 
 - **12,067,072 parameters** (16 layers, 4-bit weights)
-- a reply takes about **8 seconds**: the board writes six candidate replies word after word on its own, and a small learned picker on the laptop chooses the one that fits your message best
+- a reply takes about **8 seconds** (the board writes six replies on its own, word after word, and the laptop picks the one that fits what you said)
 - the model fills the board's whole 8 MB of memory
 - the board's replies match a Python model of the hardware bit for bit
 - built with the open-source tools (Yosys, nextpnr, Verilator, cocotb), no vendor IDE
 
 **[How it works →](docs/how-it-works.md)** (the model, how it was trained, the hardware, and results)
 
-Vivado's schematic view of the SystemVerilog in `rtl/`. Vivado cannot target the Gowin chip on the Tang Nano 20K, so the sources were only elaborated for a stand-in Artix-7 part: the boxes are generic registers, multiplexers, adders and multipliers, not placed hardware, and the Gowin PLL and SDRAM clock cell are empty boxes. The board itself is built with Yosys and nextpnr.
+Here's what the hardware looks like in Vivado's schematic viewer. Vivado can't build for the Gowin chip on this board, so I only had it read the SystemVerilog and draw it (on a stand-in Artix-7 part). The boxes are plain registers, muxes, adders and multipliers, not what actually ends up on the chip, and the Gowin PLL is just an empty box. The real build is Yosys and nextpnr.
 
-**Top level**: the host link, the engine, the SDRAM controller and clock crossing, the PLL and resets.
+The whole design: the USB link, the engine, the SDRAM controller and the clocks.
 
 ![Top-level schematic](docs/img/vivado_top.png)
 
-**Engine**: the microcode sequencer, the lookup tables, and the six units (vector registers, SDRAM read stream, vector, matrix, attention, sampler) as boxes.
+Inside the engine: the sequencer that steps through the model, the lookup tables, and the units that do the math.
 
 ![Engine schematic](docs/img/vivado_engine.png)
 
-**Matrix-vector unit**: the 16 lane multipliers, the adder tree, the group scale and the requantise multipliers.
+Inside the matrix unit, where most of the multiplying happens: 16 multipliers side by side and the adders after them.
 
 ![Matrix-vector unit schematic](docs/img/vivado_mv_unit.png)
 
@@ -60,8 +60,8 @@ Lines that start with `/` are commands, not messages:
 | `/reset` | clear the conversation |
 | `/temp 0.6`, `/temp auto` | sampling temperature, which must be above 0 (`auto` goes back to the default) |
 | `/cut 4`, `/cut 0` | only words within this distance of the best one can be picked, so lower is safer and higher is wilder; 0 or more |
-| `/emoji 0.5` | how many emoji, where 0.5 puts one at the end of about half the replies, 1 is more and 0 is none; 0 or more |
-| `/best 6`, `/best auto` | how many candidate replies to write per message (1 turns it off); the learned picker chooses the one shown (`FB_PICK=off ./chat.sh` goes back to the older pick by score) |
+| `/emoji 0.5` | how many emoji, where 0.5 is about every other reply, 1 is more and 0 is none; 0 or more |
+| `/best 6`, `/best auto` | how many candidate replies to write per message (1 turns it off); the one that fits your message best is shown (`FB_PICK=off ./chat.sh` goes back to the old way of picking) |
 | `/seed 7`, `/seed random` | restart the random numbers from a seed |
 | `/info` | the layer count, tokens used, current settings and SDRAM size |
 | `/quit` | leave (so do `/q` and `/exit`) |
@@ -82,7 +82,7 @@ python scripts/sdram_diag.py [rounds [words]]    # SDRAM read/write test (defaul
 
 | Folder | What it has |
 |-|-|
-| `src/` | the Python side. `board.py` is the reference model: the exact integer math the hardware does, used to check the board bit for bit. `pack.py` packs a model into the 8 MB SDRAM image. `engine.py` runs that image the way the hardware engine does, op by op, and counts the clock cycles. `link.py` talks to the board over USB. `chat.py` is the chat program (picking replies, "your mom" rules, the block list). `picker_v2.py` is the learned reply picker and `picker/` holds its weights. `tok.py` and `corpus.py` build the tokenizer and the everyday-chat data, `train.py` trains the base model, and `finetune.py` teaches it to roast |
+| `src/` | the Python side. `board.py` is the reference model: the exact integer math the hardware does, used to check the board bit for bit. `pack.py` packs a model into the 8 MB SDRAM image. `engine.py` runs that image the way the hardware engine does, op by op, and counts the clock cycles. `link.py` talks to the board over USB. `chat.py` is the chat program (picking replies, "your mom" rules, the block list). `picker_v2.py` picks which reply you see, and `picker/` has its weights. `tok.py` and `corpus.py` build the tokenizer and the everyday-chat data, `train.py` trains the base model, and `finetune.py` teaches it to roast |
 | `rtl/` | the hardware in SystemVerilog: the engine and its units (matrix, vector, attention, sampler, SDRAM read stream) |
 | `rtl/board/` | the parts specific to the Tang Nano 20K: the top level, SDRAM controller, clock crossing, PLLs, UART, pin constraints and clock constraints |
 | `rtl/sim/` | simulation tops and an SDRAM model, for the tests in `tb/` |
