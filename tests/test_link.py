@@ -573,3 +573,10 @@ def test_run_next_collects_pending_replies_first():
     run = lk.start_run(3, 40)
     assert run.next()[0] == 4
     assert lk.pending == []
+
+
+def test_ping_rejects_zero_tries():
+    lk = FakeLink([b"K\x01\x00"])
+    with pytest.raises(ValueError, match="at least one try"):
+        lk.ping(tries=0)
+    assert lk.sent == b""

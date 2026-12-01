@@ -148,6 +148,8 @@ class Link:
         return cmd + addr.to_bytes(3, "little") + n.to_bytes(3, "little")
 
     def ping(self, tries=2):
+        if tries < 1:
+            raise ValueError(f"ping needs at least one try, got {tries}")
         for i in range(tries):
             self.send(b"P")
             r = self.recv(3)
