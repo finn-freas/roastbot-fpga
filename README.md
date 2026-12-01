@@ -35,8 +35,8 @@ Inside the matrix unit, where most of the multiplying happens: 16 multipliers si
 
 ![Matrix-vector unit schematic](docs/img/vivado_mv_unit.png)
 
-The trained model and a tested bitstream are in the repo, so you don't need to train or build :)
-anything:
+The trained model and a tested bitstream are in the repo, so you don't need to train or build
+anything :) :
 
 ```bash
 pip install numpy torch tokenizers
