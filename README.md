@@ -35,7 +35,7 @@ Inside the matrix unit, where most of the multiplying happens: 16 multipliers si
 
 ![Matrix-vector unit schematic](docs/img/vivado_mv_unit.png)
 
-The trained model and a tested bitstream are in the repo, so you don't need to train or build
+The trained model and a tested bitstream are in the repo, so you don't need to train or build :)
 anything:
 
 ```bash
@@ -80,3 +80,5 @@ python scripts/sdram_diag.py [rounds [words]]    # SDRAM read/write test (defaul
 `chat.py --board` uploads the model itself when the board does not hold it. `FB_MODELS` points the chat tools at another models directory.
 
 To train your own from scratch, run `scripts/train_roastbot.sh` (needs a GPU with 8 GB).
+
+ENJOY!!!
