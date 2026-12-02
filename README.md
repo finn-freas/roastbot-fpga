@@ -2,6 +2,8 @@
 
 A chatbot that roasts you, running entirely on a $50 FPGA board (Sipeed Tang Nano 20K). It was originally built as a chatbot trained on one of my friend's texts, and I loved it so much I decided to make a new one dedicated to roasting you (yeah-my friend was good at that). The hardware is written to hold the whole model on the FPGA, so the board works on its own.
 
+![The Tang Nano 20K board that runs the roast bot](docs/img/tang_nano_20k.jpg)
+
 Be warned, the chatbot is pretty mean
 
 ```
