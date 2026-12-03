@@ -6,6 +6,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import pytest
+
 from scripts import add_regen
 
 
@@ -160,3 +162,33 @@ def test_build_exits_when_destination_exists(tmp_path, monkeypatch):
     (tmp_path / "data" / "people" / "dst").mkdir()
     with pytest.raises(SystemExit):
         add_regen.build(build_args(items=write_items(tmp_path, [])))
+
+
+def test_build_rejects_lines_beyond_twenty_sharing_the_same_opener(tmp_path, monkeypatch):
+    names = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel", "india", "juliet",
+             "kilo", "lima", "mike", "november", "oscar", "papa", "quebec", "romeo", "sierra", "tango",
+             "uniform", "victor"]
+    news = [(i, f"you always forget the {n} password") for i, n in enumerate(names)]
+    setup_build(tmp_path, monkeypatch, [[0.5]] * len(news))
+    add_regen.build(build_args(items=write_items(tmp_path, news), opener_cap=0.5))
+    rep = json.loads((tmp_path / "data" / "people" / "dst" / "regen_report.json").read_text())
+    assert rep["added_chats"] == 20
+    assert rep["rejected"] == {"opener used too often": 2}
+
+
+def test_main_dispatches_to_items_and_build(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(add_regen, "items", lambda a: calls.append(("items", a.src, a.turns)))
+    monkeypatch.setattr(add_regen, "build", lambda a: calls.append(("build", a.dst, a.repeat, a.min_score)))
+    monkeypatch.setattr(sys, "argv", ["add_regen.py", "items", "--src", "s1", "--turns", "3"])
+    add_regen.main()
+    monkeypatch.setattr(sys, "argv", ["add_regen.py", "build", "--dst", "d1", "--repeat", "2"])
+    add_regen.main()
+    assert calls == [("items", "s1", 3), ("build", "d1", 2, None)]
+
+
+def test_main_rejects_an_unknown_command(monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["add_regen.py", "other"])
+    with pytest.raises(SystemExit) as e:
+        add_regen.main()
+    assert e.value.code == 2
