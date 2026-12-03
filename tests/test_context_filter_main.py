@@ -1,0 +1,100 @@
+import json
+import pickle
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from scripts import context_filter as cf
+
+
+class FakeTok:
+    def encode(self, text, add_special_tokens=False):
+        return SimpleNamespace(ids=[100 + len(w) for w in text.split()])
+
+    def encode_batch(self, texts, add_special_tokens=False):
+        return [self.encode(t) for t in texts]
+
+
+CONVS = [
+    [[0, "hello there"], [1, "this is fine and short"], [0, "ok then"], [1, "another good reply here"]],
+    [[0, "hey you"], [1, "bad"], [0, "what"], [1, "something else entirely now"]],
+    [[0, "yo"], [1, "this is fine and short"]],
+]
+SCORES = [[None, 1.0, None, 1.0], [None, 0.0, None, 1.0], [None, 1.0]]
+
+
+def write_split(d, convs):
+    (d / "train.jsonl").write_text("".join(json.dumps({"turns": c}) + "\n" for c in convs))
+    (d / "val.jsonl").write_text("".join(json.dumps({"turns": c}) + "\n" for c in convs))
+
+
+def kd_rows(convs):
+    rows = []
+    for c in convs:
+        ids, _ = cf.line_spans(FakeTok(), c)
+        n = len(ids)
+        rows.append((np.arange(n), np.zeros((n, 1), np.int64), np.ones((n, 1), np.float32)))
+    return rows
+
+
+@pytest.fixture
+def env(tmp_path, monkeypatch):
+    monkeypatch.setattr(cf, "ROOT", tmp_path)
+    src = tmp_path / "data" / "people" / "src"
+    src.mkdir(parents=True)
+    write_split(src, CONVS)
+    for split in ("train", "val"):
+        (src / f"kd_{split}.pkl").write_bytes(pickle.dumps({"K": 1, "rows": kd_rows(CONVS)}))
+    monkeypatch.setattr(cf.T, "load_chat", lambda: FakeTok())
+    monkeypatch.setattr(cf, "load_scorer", lambda path: (None, 64))
+    monkeypatch.setattr(cf, "score", lambda net, seq, tok, convs: [list(r) for r in SCORES])
+    return tmp_path
+
+
+def run(monkeypatch, *args):
+    monkeypatch.setattr(sys, "argv", ["context_filter.py", "--src", "src", *args])
+    cf.main()
+
+
+def test_main_refuses_an_existing_destination(env, monkeypatch):
+    (env / "data" / "people" / "out").mkdir()
+    with pytest.raises(SystemExit) as e:
+        run(monkeypatch, "--dst", "out")
+    assert "exists" in str(e.value)
+
+
+def test_main_mask_mode_marks_bad_lines_as_speaker_2(env, monkeypatch, capsys):
+    run(monkeypatch, "--dst", "out", "--drop", "0.2")
+    out = env / "data" / "people" / "out"
+    new = [json.loads(line)["turns"] for line in open(out / "train.jsonl")]
+    assert new[1][1][0] == 2
+    assert new[0][1][0] == 1 and new[2][1][0] == 1
+    assert [t for c in new for _, t in c] == [t for c in CONVS for _, t in c]
+    report = json.loads((out / "filter_report.json").read_text())
+    assert report["train"]["bot_lines"] == 5
+    assert report["train"]["bot_lines_trained"] == 4
+    assert report["train"]["masked_reasons"] == {"does not depend on the chat": 1}
+    assert json.loads((out / "context_scores.json").read_text())["train"][1][1] == 0.0
+    assert "threshold" in capsys.readouterr().out
+    kd = pickle.loads((out / "kd_train.pkl").read_bytes())
+    ids, spans = cf.line_spans(FakeTok(), new[1])
+    a, z = spans[1]
+    assert len(kd["rows"][1][0]) == len(ids) - (z - a)
+
+
+def test_main_cut_mode_ends_conversations_before_the_first_bad_line(env, monkeypatch):
+    run(monkeypatch, "--dst", "out", "--drop", "0.2", "--mode", "cut")
+    out = env / "data" / "people" / "out"
+    new = [json.loads(line)["turns"] for line in open(out / "train.jsonl")]
+    assert new == [CONVS[0], CONVS[2]]
+    report = json.loads((out / "filter_report.json").read_text())
+    assert report["train"]["conversations"] == [3, 2]
+    assert report["train"]["first_bad_line_reasons"] == {"does not depend on the chat": 1}
+    kd = pickle.loads((out / "kd_train.pkl").read_bytes())
+    assert len(kd["rows"]) == 2
+    assert all(len(r[0]) == len(r[1]) for r in kd["rows"])

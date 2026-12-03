@@ -323,11 +323,11 @@ def main():
                                "mom_lines_trained": f"{mom[1]}/{mom[0]}"})
             if split == "train":
                 r = random.Random(1)
-                for (i, j) in r.sample(sorted(bad), 15):
+                for (i, j) in r.sample(sorted(bad), min(15, len(bad))):
                     examples["dropped"].append({"friend": convs[i][j - 1][1] if j else "", "bot": convs[i][j][1],
                                                 "score": scores[i][j], "reason": bad[i, j]})
                 good = [(i, j) for i, c in enumerate(new) for j, (s, _) in enumerate(c) if s == 1 and j]
-                for i, j in r.sample(good, 15):
+                for i, j in r.sample(good, min(15, len(good))):
                     examples["kept"].append({"friend": convs[i][j - 1][1], "bot": convs[i][j][1],
                                              "score": scores[i][j]})
             continue
@@ -359,7 +359,7 @@ def main():
                 examples["dropped"].append({"friend": convs[i][j - 1][1] if j else "", "bot": convs[i][j][1],
                                             "score": scores[i][j], "reason": reason})
             kept = [(i, j) for i in idx for j, (s, _) in enumerate(convs[i][:keep_turns[i]]) if s == 1 and j]
-            for i, j in r.sample(kept, 15):
+            for i, j in r.sample(kept, min(15, len(kept))):
                 examples["kept"].append({"friend": convs[i][j - 1][1], "bot": convs[i][j][1], "score": scores[i][j]})
     rep.update({"src": a.src, "threshold": thr, "drop": a.drop, "cap": a.cap, "max_words": a.max_words,
                 "scorer": a.scorer, "examples": examples})
