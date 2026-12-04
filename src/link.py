@@ -80,7 +80,12 @@ class Link:
         except termios.error as e:
             os.close(self.fd)
             raise ConnectionError(f"{port} is not a serial port: {e.args[1] if len(e.args) > 1 else e}") from e
-        self.drain()
+        try:
+            self.drain()
+        except OSError as e:
+            os.close(self.fd)
+            raise ConnectionError(f"cannot read from the serial port {port}: {e.strerror}; "
+                                  "check that the board is still plugged in") from e
         self.pending = []
         self.rng = None
         self.run = None

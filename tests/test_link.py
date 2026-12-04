@@ -217,6 +217,27 @@ def test_missing_port_gives_clear_error(tmp_path):
         link.Link(port=str(tmp_path / "ttyMissing"))
 
 
+def test_unreadable_port_gives_clear_error_and_closes_it(monkeypatch):
+    import os
+    master, slave = os.openpty()
+    closed = []
+    real_close = os.close
+
+    def fail(self, quiet=0.2):
+        raise OSError(5, "Input/output error")
+
+    monkeypatch.setattr(link.Link, "drain", fail)
+    monkeypatch.setattr(os, "close", lambda fd: (closed.append(fd), real_close(fd)))
+    try:
+        with pytest.raises(ConnectionError, match="cannot read from the serial port"):
+            link.Link(port=os.ttyname(slave), baud=115200)
+        assert len(closed) == 1
+    finally:
+        monkeypatch.undo()
+        os.close(master)
+        os.close(slave)
+
+
 class LoadStub:
     def __init__(self, remote):
         self.remote = remote
