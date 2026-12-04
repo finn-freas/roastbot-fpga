@@ -30,6 +30,7 @@ class FakeLink:
         self.flip = flip
         self.bad_checks = bad_checks
         self.sent = []
+        self.reply = b"d\x35\x00"
 
     def ping(self):
         return "pong"
@@ -38,7 +39,7 @@ class FakeLink:
         self.sent.append(b)
 
     def recv(self, n):
-        return bytes([0, 0x35, 0x00])
+        return self.reply
 
     def write_bytes(self, addr, data):
         self.addr, self.data = addr, data
@@ -82,3 +83,12 @@ def test_main_with_zero_rounds_only_calibrates(monkeypatch, capsys):
     out = run_main(monkeypatch, capsys, ["0"], link)
     assert "calibration:" in out and "checksum fails" not in out
     assert link.sent == [b"D"] and not hasattr(link, "data")
+
+
+def test_main_rejects_a_reply_that_is_not_the_calibration_report(monkeypatch, capsys):
+    link = FakeLink()
+    link.reply = b"K\x03\x00"
+    with pytest.raises(SystemExit) as e:
+        run_main(monkeypatch, capsys, ["1", "4096"], link)
+    assert "calibration request" in str(e.value)
+    assert not hasattr(link, "data")

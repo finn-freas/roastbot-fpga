@@ -27,6 +27,8 @@ def main():
     print("ping", lk.ping())
     lk.send(b"D")
     r = lk.recv(3)
+    if r[0:1] != b"d":
+        sys.exit(f"bad reply {r!r} to the calibration request; the board may hold a bitstream without it")
     d = int.from_bytes(r[1:3], "little")
     ok, pick = d >> 4, d & 15
     print(f"calibration: passing read latencies (first = CAS - 1) "
