@@ -220,11 +220,18 @@ class Link:
             lk.rng = state
         return self.post_ack(b"S" + struct.pack("<I", state), b"s", then)
 
+    @staticmethod
+    def _settings(inv_t, cut_q, gain_q):
+        for name, v in (("inv_t", inv_t), ("cut_q", cut_q)):
+            if not 0 <= v <= 0xFFFF:
+                raise ValueError(f"{name} {v} does not fit in 16 bits")
+        return b"G" + struct.pack("<HHH", inv_t, cut_q, min(max(gain_q, 0), 0xFFFF))
+
     def settings(self, inv_t, cut_q, gain_q):
-        self._ack(b"G" + struct.pack("<HHH", inv_t, cut_q, min(gain_q, 0xFFFF)), b"g")
+        self._ack(self._settings(inv_t, cut_q, gain_q), b"g")
 
     def post_settings(self, inv_t, cut_q, gain_q):
-        return self.post_ack(b"G" + struct.pack("<HHH", inv_t, cut_q, min(gain_q, 0xFFFF)), b"g")
+        return self.post_ack(self._settings(inv_t, cut_q, gain_q), b"g")
 
     def emoji_table(self, mask, bias):
         body = b"".join(struct.pack("<Bh", int(bool(mask[t])), int(bias[t])) for t in range(128))

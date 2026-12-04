@@ -601,3 +601,18 @@ def test_ping_rejects_zero_tries():
     with pytest.raises(ValueError, match="at least one try"):
         lk.ping(tries=0)
     assert lk.sent == b""
+
+
+def test_settings_rejects_values_that_do_not_fit_in_16_bits():
+    lk = FakeLink([b"g"])
+    with pytest.raises(ValueError, match="inv_t"):
+        lk.settings(0x10000, 2, 3)
+    with pytest.raises(ValueError, match="cut_q"):
+        lk.post_settings(1, -1, 3)
+    assert lk.sent == b""
+
+
+def test_settings_accepts_the_largest_values():
+    lk = FakeLink([b"g"])
+    lk.settings(0xFFFF, 0xFFFF, 0)
+    assert lk.sent == b"G" + struct.pack("<HHH", 0xFFFF, 0xFFFF, 0)

@@ -106,3 +106,29 @@ def test_empty_reply_prints_an_ellipsis(monkeypatch, session, capsys):
     monkeypatch.setattr(C, "token_cycles", lambda p, pos: 1)
     session(["hello", "/quit"])
     assert "pr>\033[0m ..." in capsys.readouterr().out
+
+
+def test_board_session_rejects_settings_that_do_not_fit_the_link(monkeypatch, session, capsys):
+    import link as L
+
+    class Board(Person):
+        p = {"cfg": SimpleNamespace(n_layers=2, dim=8, seq_len=64), "fmt": {"logit": 8}}
+
+    class FakeLink:
+        def seed(self, x):
+            pass
+
+        def ping(self):
+            return {"version": 4}
+
+    monkeypatch.setattr(L, "connect", lambda *a: FakeLink())
+    monkeypatch.setattr(C, "BoardPerson", lambda key, lk: Board())
+    monkeypatch.setattr(sys, "argv", ["chat.py", "--board"])
+    feed = iter(["/temp 0.001", "/temp 0.01", "/cut 300", "/cut 255", "/quit"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(feed))
+    C.main()
+    out = capsys.readouterr().out
+    assert "/temp: not a valid value: 0.001" in out
+    assert "temperature 0.01 " in out
+    assert "/cut: not a valid value: 300" in out
+    assert "cutoff: only words within 255.0" in out

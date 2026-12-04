@@ -816,12 +816,16 @@ def main():
                     value = None if arg == "auto" else finite(arg)
                     if value is not None and not value > 0:
                         raise ValueError(arg)
+                    if value is not None and link and round(256 / value) > 0xFFFF:
+                        raise ValueError(arg)
                     temp = value
                     print("each person's own temperature" if temp is None else
                           f"temperature {temp} (board inv_t {round(256 / temp)})")
                 elif cmd == "cut" and arg:
                     value = finite(arg)
                     if value < 0:
+                        raise ValueError(arg)
+                    if link and round(value * 2 ** cur.p["fmt"]["logit"]) > 0xFFFF:
                         raise ValueError(arg)
                     cut = value
                     print(f"cutoff: only words within {cut} of the best (lower = safer, higher = wilder)")
