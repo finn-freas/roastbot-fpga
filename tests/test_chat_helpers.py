@@ -176,6 +176,14 @@ def test_check_options_rejects_unknown_arguments(argv):
     assert "unknown argument" in str(e.value)
 
 
+@pytest.mark.parametrize("flag", ["-h", "--help"])
+def test_check_options_prints_usage_and_exits_cleanly_for_help(flag, capsys):
+    with pytest.raises(SystemExit) as e:
+        C.check_options(["chat.py", flag])
+    assert e.value.code == 0
+    assert "usage: chat.py" in capsys.readouterr().out
+
+
 def test_finite_accepts_numbers_and_rejects_nan_and_inf():
     assert C.finite("2.5") == 2.5
     assert C.finite("-1") == -1.0

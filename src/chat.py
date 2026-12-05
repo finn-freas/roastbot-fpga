@@ -69,14 +69,20 @@ def pick_seed(arg):
     return seed
 
 
+CHAT_USAGE = "usage: chat.py [--board] [--seed N|random]"
+
+
 def check_options(argv):
     args = argv[1:]
+    if any(a in ("-h", "--help") for a in args):
+        print(CHAT_USAGE)
+        sys.exit(0)
     i = 0
     while i < len(args):
         if args[i] == "--seed":
             i += 1
         elif args[i] != "--board":
-            sys.exit(f"unknown argument {args[i]!r}; usage: chat.py [--board] [--seed N|random]")
+            sys.exit(f"unknown argument {args[i]!r}; {CHAT_USAGE}")
         i += 1
 
 
