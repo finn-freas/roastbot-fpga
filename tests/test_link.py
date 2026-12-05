@@ -172,6 +172,25 @@ def test_emoji_table_size():
     assert len(lk.sent) == 1 + 128 * 3
 
 
+@pytest.mark.parametrize("mask, bias", [
+    ([1] * 127, [0] * 128),
+    ([1] * 128, [0] * 127),
+    ([1] * 128, [0] * 127 + [32768]),
+    ([1] * 128, [-32769] + [0] * 127),
+])
+def test_emoji_table_rejects_a_bad_table_before_sending(mask, bias):
+    lk = FakeLink([b"e"])
+    with pytest.raises(ValueError):
+        lk.emoji_table(mask, bias)
+    assert lk.sent == b""
+
+
+def test_emoji_table_accepts_the_largest_biases():
+    lk = FakeLink([b"e"])
+    lk.emoji_table([1] * 128, [32767] + [-32768] * 127)
+    assert len(lk.sent) == 1 + 128 * 3
+
+
 def run_main(monkeypatch, *argv):
     opened = []
     monkeypatch.setattr(link, "Link", lambda: opened.append(1))

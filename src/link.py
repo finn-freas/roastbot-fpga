@@ -242,6 +242,11 @@ class Link:
         return self.post_ack(self._settings(inv_t, cut_q, gain_q), b"g")
 
     def emoji_table(self, mask, bias):
+        if len(mask) < 128 or len(bias) < 128:
+            raise ValueError(f"the emoji table needs 128 entries, got {len(mask)} mask and {len(bias)} bias")
+        for t in range(128):
+            if not -0x8000 <= int(bias[t]) <= 0x7FFF:
+                raise ValueError(f"emoji bias {int(bias[t])} for token {t} does not fit in 16 bits")
         body = b"".join(struct.pack("<Bh", int(bool(mask[t])), int(bias[t])) for t in range(128))
         self._ack(b"E" + body, b"e")
 
