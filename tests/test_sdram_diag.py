@@ -15,9 +15,10 @@ def test_defaults():
 def test_explicit_values():
     assert sdram_diag.parse_args(["0"]) == (0, 65536)
     assert sdram_diag.parse_args(["5", "4096"]) == (5, 4096)
+    assert sdram_diag.parse_args(["5", "131072"]) == (5, 131072)
 
 
-@pytest.mark.parametrize("argv", [["x"], ["1", "y"], ["-1"], ["1", "100"], ["1", "4096", "3"]])
+@pytest.mark.parametrize("argv", [["x"], ["1", "y"], ["-1"], ["1", "100"], ["1", "4096", "3"], ["1", "131073"]])
 def test_rejects_bad_arguments(argv):
     with pytest.raises(SystemExit) as e:
         sdram_diag.parse_args(argv)

@@ -7,7 +7,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from link import checksum, connect
 
 
-USAGE = "usage: python scripts/sdram_diag.py [rounds [words]]  (rounds >= 0, words >= 4096)"
+BASE = 0xE0000
+SDRAM_WORDS = 1 << 20
+USAGE = f"usage: python scripts/sdram_diag.py [rounds [words]]  (rounds >= 0, 4096 <= words <= {SDRAM_WORDS - BASE})"
 
 
 def parse_args(argv):
@@ -16,7 +18,7 @@ def parse_args(argv):
         n = int(argv[1]) if len(argv) > 1 else 65536
     except ValueError:
         sys.exit(USAGE)
-    if len(argv) > 2 or rounds < 0 or n < 4096:
+    if len(argv) > 2 or rounds < 0 or not 4096 <= n <= SDRAM_WORDS - BASE:
         sys.exit(USAGE)
     return rounds, n
 
@@ -36,7 +38,7 @@ def main():
     if not rounds:
         return
     rnd = random.Random(1)
-    a = 0xE0000
+    a = BASE
     words = [rnd.getrandbits(64) for _ in range(n)]
     data = struct.pack(f"<{n}Q", *words)
     lk.write_bytes(a, data)
