@@ -616,3 +616,16 @@ def test_settings_accepts_the_largest_values():
     lk = FakeLink([b"g"])
     lk.settings(0xFFFF, 0xFFFF, 0)
     assert lk.sent == b"G" + struct.pack("<HHH", 0xFFFF, 0xFFFF, 0)
+
+
+@pytest.mark.parametrize("addr,n,name", [(1 << 24, 1, "address"), (-1, 1, "address"), (0, 1 << 24, "word count"), (0, -1, "word count")])
+def test_header_rejects_values_that_do_not_fit_in_24_bits(addr, n, name):
+    with pytest.raises(ValueError, match=name):
+        link.Link._hdr(b"R", addr, n)
+
+
+def test_read_past_the_address_space_sends_nothing():
+    lk = FakeLink()
+    with pytest.raises(ValueError):
+        lk.read(1 << 24, 1)
+    assert lk.sent == b""

@@ -150,6 +150,9 @@ class Link:
 
     @staticmethod
     def _hdr(cmd, addr, n):
+        for name, v in (("address", addr), ("word count", n)):
+            if not 0 <= v < 1 << 24:
+                raise ValueError(f"{name} {v} does not fit in 24 bits")
         return cmd + addr.to_bytes(3, "little") + n.to_bytes(3, "little")
 
     def ping(self, tries=2):
