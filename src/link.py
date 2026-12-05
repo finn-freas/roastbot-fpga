@@ -64,6 +64,8 @@ def connect(*args):
 
 class Link:
     def __init__(self, port=PORT, baud=BAUD):
+        if not hasattr(termios, f"B{baud}"):
+            raise ValueError(f"baud rate {baud} is not supported by the serial driver")
         try:
             self.fd = os.open(port, os.O_RDWR | os.O_NOCTTY)
         except OSError as e:

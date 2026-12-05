@@ -695,3 +695,11 @@ def test_start_run_rejects_a_field_that_does_not_fit_16_bits(tok, n, name):
         lk.start_run(tok, n)
     assert bytes(lk.sent) == b""
     assert lk.run is None
+
+
+def test_unsupported_baud_rate_is_rejected_before_opening_the_port(monkeypatch):
+    opened = []
+    monkeypatch.setattr(link.os, "open", lambda *a, **k: opened.append(a))
+    with pytest.raises(ValueError, match="baud rate 123"):
+        link.Link("/dev/null", 123)
+    assert opened == []
