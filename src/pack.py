@@ -118,12 +118,12 @@ def build(p):
     img.words[3] |= a("score_w") << 32
     img.words[4:8] = [a("ucode") | len(prog) << 32, a("rope") | a("kv") << 32,
                       a("rsqrt") | a("exp2") << 32, a("sigmoid") | a("gumbel") << 32]
-    assert img.here() + kv_words <= CAL_ROW,         f"image {img.here()} + KV {kv_words} words does not fit below the calibration row ({CAL_ROW})"
+    assert img.here() + kv_words <= CAL_ROW, f"image {img.here()} + KV {kv_words} words does not fit below the calibration row ({CAL_ROW})"
     return img, prog
 
 
 def microcode(p, img):
-    c, f = p["cfg"], p["fmt"]
+    c = p["cfg"]
     prog = []
 
     def op(name, src=0, dst=0, aux=0, rows=0, cols=0, addr=0):
