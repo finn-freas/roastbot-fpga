@@ -76,6 +76,14 @@ def test_write_frames_words():
     assert lk.sent == b"W\x05\x00\x00\x02\x00\x00" + struct.pack("<2Q", 1, 2)
 
 
+@pytest.mark.parametrize("word", [1 << 64, -1])
+def test_write_rejects_a_word_that_does_not_fit_in_64_bits(word):
+    lk = FakeLink([b"w"])
+    with pytest.raises(ValueError, match="word 1"):
+        lk.write(0, [1, word])
+    assert lk.sent == b""
+
+
 def test_write_requires_ack():
     with pytest.raises(IOError):
         FakeLink([b"?"]).write(0, [1])

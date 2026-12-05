@@ -176,7 +176,11 @@ class Link:
         return {"version": r[1], "sdram_ready": bool(r[2] & 1), "cal_err": bool(r[2] & 2)}
 
     def write(self, addr, words):
-        self.send(self._hdr(b"W", addr, len(words)) + struct.pack(f"<{len(words)}Q", *words))
+        hdr = self._hdr(b"W", addr, len(words))
+        for i, w in enumerate(words):
+            if not 0 <= w < 1 << 64:
+                raise ValueError(f"word {i} ({w}) does not fit in 64 bits")
+        self.send(hdr + struct.pack(f"<{len(words)}Q", *words))
         if self.recv(1, timeout=10) != b"w":
             raise IOError("write not acknowledged")
 
