@@ -155,6 +155,13 @@ class Link:
                 raise ValueError(f"{name} {v} does not fit in 24 bits")
         return cmd + addr.to_bytes(3, "little") + n.to_bytes(3, "little")
 
+    @staticmethod
+    def _u16(**fields):
+        for name, v in fields.items():
+            if not 0 <= v <= 0xFFFF:
+                raise ValueError(f"{name} {v} does not fit in 16 bits")
+        return tuple(fields.values())
+
     def ping(self, tries=2):
         if tries < 1:
             raise ValueError(f"ping needs at least one try, got {tries}")
@@ -225,9 +232,7 @@ class Link:
 
     @staticmethod
     def _settings(inv_t, cut_q, gain_q):
-        for name, v in (("inv_t", inv_t), ("cut_q", cut_q)):
-            if not 0 <= v <= 0xFFFF:
-                raise ValueError(f"{name} {v} does not fit in 16 bits")
+        Link._u16(inv_t=inv_t, cut_q=cut_q)
         return b"G" + struct.pack("<HHH", inv_t, cut_q, min(max(gain_q, 0), 0xFFFF))
 
     def settings(self, inv_t, cut_q, gain_q):
@@ -252,6 +257,7 @@ class Link:
             if expect is not None and pos != expect:
                 raise IOError(f"feed: the board is at position {pos}, the host at {expect}")
             return pos
+        self._u16(tok=tok)
         return self.post(struct.pack("<cBHH", b"F", 0, tok, 0), parse)
 
     def step(self, tok):
@@ -273,21 +279,26 @@ class Link:
                 lk.rng = _xs_apply(XS_STEP, lk.rng)
             return (struct.unpack("<H", r[1:3])[0], int.from_bytes(r[3:9], "little"),
                     int.from_bytes(r[9:15], "little"), int.from_bytes(r[15:18], "little", signed=True))
+        self._u16(tok=tok, nxt=nxt)
         return self.post(struct.pack("<cBHH", b"F", flags, tok, nxt), parse)
 
     def window(self, base):
+        self._u16(base=base)
         self._ack(b"X" + struct.pack("<H", base), b"x")
 
     def post_window(self, base):
+        self._u16(base=base)
         return self.post_ack(b"X" + struct.pack("<H", base), b"x")
 
     def post_jump(self, pos):
+        self._u16(pos=pos)
         return self.post_ack(b"J" + struct.pack("<H", pos), b"j")
 
     def post_new_conversation(self):
         return self.post_ack(b"Z", b"z")
 
     def jump(self, pos):
+        self._u16(pos=pos)
         self._ack(b"J" + struct.pack("<H", pos), b"j")
 
     def best(self, clear=False, end=False, keep=False):

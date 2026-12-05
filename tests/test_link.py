@@ -635,3 +635,27 @@ def test_read_past_the_address_space_sends_nothing():
     with pytest.raises(ValueError):
         lk.read(1 << 24, 1)
     assert lk.sent == b""
+
+
+@pytest.mark.parametrize("call", [
+    lambda lk: lk.post_feed(65536),
+    lambda lk: lk.post_feed(-1),
+    lambda lk: lk.step(65536),
+    lambda lk: lk.score_after(1, 65536),
+    lambda lk: lk.score_after(1, -1),
+    lambda lk: lk.window(65536),
+    lambda lk: lk.post_window(-1),
+    lambda lk: lk.jump(65536),
+    lambda lk: lk.post_jump(-1),
+])
+def test_a_value_wider_than_16_bits_is_rejected_before_anything_is_sent(call):
+    lk = FakeLink()
+    with pytest.raises(ValueError, match="does not fit in 16 bits"):
+        call(lk)
+    assert lk.sent == b"" and lk.pending == []
+
+
+def test_the_largest_16_bit_values_are_accepted():
+    lk = FakeLink([b"j"])
+    lk.jump(0xFFFF)
+    assert lk.sent == b"J\xff\xff"
