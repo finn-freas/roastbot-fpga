@@ -214,6 +214,16 @@ def test_main_unknown_command_exits_before_opening_the_port(monkeypatch):
     assert not opened
 
 
+@pytest.mark.parametrize("flag", ["-h", "--help"])
+def test_main_help_prints_usage_and_exits_cleanly_without_opening_the_port(monkeypatch, capsys, flag):
+    opened = run_main(monkeypatch, flag)
+    with pytest.raises(SystemExit) as e:
+        link.main()
+    assert e.value.code == 0
+    assert link.USAGE in capsys.readouterr().out
+    assert not opened
+
+
 def test_main_load_without_a_path_exits_with_usage(monkeypatch):
     opened = run_main(monkeypatch, "load")
     with pytest.raises(SystemExit) as e:
