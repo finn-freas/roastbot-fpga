@@ -354,7 +354,10 @@ def read_image(argv):
         path = path.with_suffix(".sdram.bin")
     if not path.is_file():
         sys.exit(f"{path} not found; build it with pack.py first")
-    return path.read_bytes()
+    data = path.read_bytes()
+    if not data:
+        sys.exit(f"{path} is empty; build it again with pack.py")
+    return data
 
 
 def main():

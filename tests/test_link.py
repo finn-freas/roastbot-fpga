@@ -482,6 +482,12 @@ def test_read_image_reports_a_missing_image(tmp_path):
     assert "pack.py" in str(e.value)
 
 
+def test_read_image_rejects_an_empty_image(tmp_path):
+    (tmp_path / "pr_board.sdram.bin").write_bytes(b"")
+    with pytest.raises(SystemExit, match="is empty"):
+        link.read_image(["link.py", "load", str(tmp_path / "pr_board")])
+
+
 def test_read_image_needs_a_model_argument():
     with pytest.raises(SystemExit) as e:
         link.read_image(["link.py", "load"])
