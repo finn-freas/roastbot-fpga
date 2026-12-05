@@ -124,6 +124,7 @@ class Link:
     def start_run(self, tok, n):
         if self.run:
             raise IOError("a run of steps is still going on")
+        self._u16(tok=tok, steps=n)
         while any(r.long for r in self.pending):
             self._take()
         self._send(struct.pack("<cBHH", b"F", 5, tok, n))

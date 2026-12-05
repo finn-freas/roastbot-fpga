@@ -686,3 +686,12 @@ def test_the_largest_16_bit_values_are_accepted():
     lk = FakeLink([b"j"])
     lk.jump(0xFFFF)
     assert lk.sent == b"J\xff\xff"
+
+
+@pytest.mark.parametrize("tok, n, name", [(-1, 4, "tok"), (0x10000, 4, "tok"), (3, -1, "steps"), (3, 0x10000, "steps")])
+def test_start_run_rejects_a_field_that_does_not_fit_16_bits(tok, n, name):
+    lk = FakeLink()
+    with pytest.raises(ValueError, match=name):
+        lk.start_run(tok, n)
+    assert bytes(lk.sent) == b""
+    assert lk.run is None
