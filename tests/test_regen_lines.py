@@ -92,3 +92,29 @@ def test_main_writes_new_field_for_every_item(requests, tmp_path, monkeypatch):
     out = json.loads(dst.read_text())
     assert [o["new"] for o in out] == ["one", "two"]
     assert [o["id"] for o in out] == [1, 2]
+
+
+@pytest.mark.parametrize("args, text", [
+    ([], "usage"),
+    (["in.json"], "usage"),
+    (["in.json", "out.json", "gpu"], "unknown option"),
+    (["in.json", "out.json", "threads=2"], "unknown option"),
+    (["in.json", "out.json", "gpu=2"], "gpu must be"),
+    (["in.json", "out.json", "par=0"], "par must be"),
+    (["in.json", "out.json", "par=x"], "par must be"),
+])
+def test_main_rejects_bad_arguments(args, text, monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["regen_lines.py", *args])
+    with pytest.raises(SystemExit) as e:
+        regen_lines.main()
+    assert text in str(e.value)
+
+
+def test_main_reports_unreadable_or_malformed_input(tmp_path, monkeypatch):
+    bad = tmp_path / "bad.json"
+    bad.write_text("{")
+    for src in (tmp_path / "missing.json", bad):
+        monkeypatch.setattr(sys, "argv", ["regen_lines.py", str(src), str(tmp_path / "o.json")])
+        with pytest.raises(SystemExit) as e:
+            regen_lines.main()
+        assert "cannot read" in str(e.value)

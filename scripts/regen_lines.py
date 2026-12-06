@@ -44,8 +44,22 @@ def ask(item, gpu=True):
 
 
 def main():
-    items = json.load(open(sys.argv[1]))
-    opt = dict(a.split("=") for a in sys.argv[3:])
+    if len(sys.argv) < 3:
+        sys.exit("usage: regen_lines.py input.json output.json [gpu=0|1] [par=N]")
+    opt = {}
+    for a in sys.argv[3:]:
+        k, eq, v = a.partition("=")
+        if not eq or k not in ("gpu", "par"):
+            sys.exit(f"unknown option {a!r}; expected gpu=0|1 or par=N")
+        opt[k] = v
+    if opt.get("gpu", "1") not in ("0", "1"):
+        sys.exit(f"gpu must be 0 or 1, got {opt['gpu']!r}")
+    if not opt.get("par", "8").isdigit() or int(opt.get("par", "8")) < 1:
+        sys.exit(f"par must be a positive integer, got {opt['par']!r}")
+    try:
+        items = json.load(open(sys.argv[1]))
+    except (OSError, ValueError) as e:
+        sys.exit(f"cannot read {sys.argv[1]}: {e}")
     gpu, par = opt.get("gpu", "1") == "1", int(opt.get("par", 8))
     t0 = time.time()
     with ThreadPoolExecutor(par) as ex:
