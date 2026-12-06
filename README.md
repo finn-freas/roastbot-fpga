@@ -13,6 +13,8 @@ you> ur just a bot
 roast bot> so you lost to a tiny little piece of plastic and still can't get a joke? fuckin pathetic 😤
 ```
 
+**[Try it yourself on my website →](https://finnfreas.com/#projects)** (open the Roast Bot project and click "Talk to it")
+
 It's a 16-layer, 12-million-parameter language model.
 
 - **12,067,072 parameters** (16 layers, 4-bit weights)
