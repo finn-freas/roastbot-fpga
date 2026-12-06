@@ -13,6 +13,9 @@ USAGE = f"usage: python scripts/sdram_diag.py [rounds [words]]  (rounds >= 0, 40
 
 
 def parse_args(argv):
+    if any(a in ("-h", "--help") for a in argv):
+        print(USAGE)
+        sys.exit(0)
     try:
         rounds = int(argv[0]) if len(argv) > 0 else 20
         n = int(argv[1]) if len(argv) > 1 else 65536

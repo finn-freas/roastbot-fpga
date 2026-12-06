@@ -25,6 +25,14 @@ def test_rejects_bad_arguments(argv):
     assert "usage" in str(e.value)
 
 
+@pytest.mark.parametrize("flag", ["-h", "--help"])
+def test_help_prints_usage_and_exits_cleanly(flag, capsys):
+    with pytest.raises(SystemExit) as e:
+        sdram_diag.parse_args([flag])
+    assert e.value.code == 0
+    assert "usage" in capsys.readouterr().out
+
+
 class FakeLink:
     def __init__(self, flip=False, bad_checks=0):
         self.mem = {}
