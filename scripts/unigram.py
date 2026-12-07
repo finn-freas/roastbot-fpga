@@ -9,6 +9,9 @@ import tok as T
 
 
 def main():
+    if any(a in ("-h", "--help") for a in sys.argv[1:]):
+        print("usage: unigram.py [output_dir]")
+        sys.exit(0)
     if len(sys.argv) > 2:
         sys.exit("usage: unigram.py [output_dir]")
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "models"

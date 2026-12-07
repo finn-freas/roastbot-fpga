@@ -47,3 +47,14 @@ def test_empty_token_file_is_rejected(tmp_path, monkeypatch):
         unigram.main()
     assert "is empty" in str(e.value)
     assert not (tmp_path / "out").exists()
+
+
+@pytest.mark.parametrize("flag", ["-h", "--help"])
+def test_help_prints_usage_without_creating_a_directory(flag, tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["unigram.py", flag])
+    with pytest.raises(SystemExit) as e:
+        unigram.main()
+    assert e.value.code == 0
+    assert "usage" in capsys.readouterr().out
+    assert not (tmp_path / flag).exists()
