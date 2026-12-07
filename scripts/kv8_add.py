@@ -14,6 +14,9 @@ USAGE = "usage: python scripts/kv8_add.py models/<key>_board.pkl new_models_dir 
 
 
 def parse_args(argv):
+    if any(a in ("-h", "--help") for a in argv):
+        print(USAGE)
+        sys.exit(0)
     if not 2 <= len(argv) <= 3:
         sys.exit(USAGE)
     src, out = Path(argv[0]), Path(argv[1])

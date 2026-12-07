@@ -84,3 +84,11 @@ def test_main_calibrates_writes_model_and_links_companions(tmp_path, monkeypatch
     assert not (out / "other_board.pkl").exists()
     text = capsys.readouterr().out
     assert "3 layers, kv8 shifts [1, 2, 3]" in text and "report" in text
+
+
+@pytest.mark.parametrize("flag", ["-h", "--help"])
+def test_help_prints_usage_and_exits_zero(flag, capsys):
+    with pytest.raises(SystemExit) as e:
+        kv8_add.parse_args([flag])
+    assert e.value.code == 0
+    assert "usage" in capsys.readouterr().out
