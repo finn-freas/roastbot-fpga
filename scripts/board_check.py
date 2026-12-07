@@ -18,6 +18,9 @@ FLAGS = ("--best", "--argue")
 
 
 def parse_args(argv):
+    if any(a in ("-h", "--help") for a in argv):
+        print(USAGE)
+        sys.exit(0)
     flags = [a for a in argv if a.startswith("--")]
     args = [a for a in argv if not a.startswith("--")]
     bad = [a for a in flags if a not in FLAGS]

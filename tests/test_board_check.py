@@ -140,3 +140,11 @@ def test_main_reports_undone_steps_for_a_pipelined_link(models, monkeypatch, cap
     monkeypatch.setattr(sys, "argv", ["board_check.py"])
     board_check.main()
     assert "4 steps ran past a stopped candidate and were undone" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("flag", ["-h", "--help"])
+def test_help_prints_usage_and_exits_cleanly(flag, models, capsys):
+    with pytest.raises(SystemExit) as e:
+        board_check.parse_args([flag])
+    assert e.value.code == 0
+    assert "usage" in capsys.readouterr().out
