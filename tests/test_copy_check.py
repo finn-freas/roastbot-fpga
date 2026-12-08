@@ -63,3 +63,11 @@ def test_main_reports_copies_and_drops_them(root, monkeypatch, capsys):
     assert "1 of 4 bot lines copy a style example, in 1 of 2 conversations" in capsys.readouterr().out
     kept = [json.loads(line)["turns"] for line in open(d / "train.jsonl")]
     assert kept == [convs[0]]
+
+
+@pytest.mark.parametrize("flag", ["-h", "--help"])
+def test_help_prints_usage_and_exits_zero(flag, capsys):
+    with pytest.raises(SystemExit) as e:
+        copy_check.parse_args([flag])
+    assert e.value.code == 0
+    assert "usage" in capsys.readouterr().out

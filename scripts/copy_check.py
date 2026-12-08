@@ -9,6 +9,9 @@ norm = lambda s: " ".join(re.sub(r"[^a-z0-9' ]", " ", s.lower().replace("’", "
 
 
 def parse_args(argv):
+    if any(a in ("-h", "--help") for a in argv):
+        print(USAGE)
+        sys.exit(0)
     if not 1 <= len(argv) <= 2 or (len(argv) == 2 and argv[1] != "drop"):
         sys.exit(USAGE)
     sources = [s for s in argv[0].split(",") if s]
