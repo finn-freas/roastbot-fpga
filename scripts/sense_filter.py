@@ -50,6 +50,9 @@ USAGE = "usage: sense_filter.py [DROP] [src=NAME[,NAME...]]"
 
 
 def parse_args(argv):
+    if any(a in ("-h", "--help") for a in argv):
+        print(USAGE)
+        sys.exit(0)
     opt, pos = {}, []
     for a in argv:
         if "=" in a:

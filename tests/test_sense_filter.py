@@ -137,3 +137,11 @@ def test_line_scores_batches_more_than_four_conversations(cpu_tensors):
     convs = [[(1, "x" * (i + 1))] for i in range(9)]
     out = sf.line_scores(WordTok(), uniform_net(8), convs)
     assert [len(s) for s in out] == [1] * 9
+
+
+@pytest.mark.parametrize("flag", ["-h", "--help"])
+def test_help_prints_usage_and_exits_zero(flag, capsys):
+    with pytest.raises(SystemExit) as e:
+        sf.parse_args([flag])
+    assert e.value.code == 0
+    assert "usage" in capsys.readouterr().out
