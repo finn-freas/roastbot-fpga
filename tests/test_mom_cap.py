@@ -85,3 +85,11 @@ def test_main_ignores_mom_lines_spoken_by_the_user_side(data):
     write_split(data, "train", [])
     mom_cap.main(["1"])
     assert len(read_split(data, "val")) == 4
+
+
+@pytest.mark.parametrize("flag", ["-h", "--help"])
+def test_help_prints_usage_and_exits_zero(flag, capsys):
+    with pytest.raises(SystemExit) as e:
+        mom_cap.parse_args([flag])
+    assert e.value.code == 0
+    assert "usage" in capsys.readouterr().out

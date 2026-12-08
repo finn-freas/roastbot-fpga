@@ -11,9 +11,15 @@ sys.path.insert(0, str(ROOT / "scripts"))
 norm = lambda s: " ".join(re.sub(r"[^a-z ]", " ", s.lower().replace("’", "")).split())
 
 
+USAGE = "usage: mom_cap.py [CAP]"
+
+
 def parse_args(argv):
+    if any(a in ("-h", "--help") for a in argv):
+        print(USAGE)
+        sys.exit(0)
     if len(argv) > 1:
-        sys.exit("usage: mom_cap.py [CAP]")
+        sys.exit(USAGE)
     cap = 25
     if argv:
         try:
