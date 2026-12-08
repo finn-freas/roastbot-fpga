@@ -172,3 +172,11 @@ def test_score_recomputes_a_cache_of_the_wrong_length(tmp_path, monkeypatch):
     _, scores = ef.score(data, cache, lambda: (tok, net))
     assert len(scores) == 1 and len(scores[0]) == len(ef.LETTERS)
     assert json.loads(cache.read_text()) == scores
+
+
+@pytest.mark.parametrize("flag", ["-h", "--help"])
+def test_help_prints_usage_and_exits_zero(flag, capsys):
+    with pytest.raises(SystemExit) as e:
+        ef.parse_args([flag])
+    assert e.value.code == 0
+    assert "usage" in capsys.readouterr().out

@@ -91,6 +91,9 @@ USAGE = "usage: emoji_fit.py [SHARE [SPREAD]] [src=NAME,NAME] [dst=NAME]"
 
 
 def parse_args(argv):
+    if any(a in ("-h", "--help") for a in argv):
+        print(USAGE)
+        sys.exit(0)
     opt, nums = {}, []
     for a in argv:
         if "=" in a:
