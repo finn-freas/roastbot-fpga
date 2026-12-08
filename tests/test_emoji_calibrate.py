@@ -158,3 +158,11 @@ def test_main_writes_the_emoji_file_and_reports(tree, small_vocab, monkeypatch, 
     assert out.startswith("pr: model expects 4 emoji starts, they made 4")
     assert "25.0% of their messages" in out
     assert "<1>" in out and "fresh-chat mass 0.1235" in out
+
+
+@pytest.mark.parametrize("flag", ["-h", "--help"])
+def test_help_prints_usage_and_exits_zero(flag, capsys):
+    with pytest.raises(SystemExit) as e:
+        ec.parse_args([flag])
+    assert e.value.code == 0
+    assert "usage" in capsys.readouterr().out

@@ -84,6 +84,9 @@ USAGE = "usage: python scripts/emoji_calibrate.py [--dir MODELS_DIR] [key ...]"
 
 
 def parse_args(argv):
+    if any(a in ("-h", "--help") for a in argv):
+        print(USAGE)
+        sys.exit(0)
     mdir, keys = MDIR, list(argv)
     if keys and keys[0] == "--dir":
         if len(keys) < 2:
