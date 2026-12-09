@@ -176,3 +176,11 @@ def test_targets_writes_top_k_distributions_for_bot_tokens(ours, tmp_path, monke
     out = capsys.readouterr().out
     assert "bot tokens have a writer target (100%)" in out
     assert "0 bot lines skipped" in out
+
+
+@pytest.mark.parametrize("flag", ["-h", "--help"])
+def test_help_prints_usage_and_exits_zero(flag, capsys):
+    with pytest.raises(SystemExit) as e:
+        kd_targets.parse_args([flag])
+    assert e.value.code == 0
+    assert "usage" in capsys.readouterr().out

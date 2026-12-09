@@ -60,9 +60,15 @@ class Ours:
         return self.memo[b]
 
 
+USAGE = "usage: kd_targets.py [PERSON [K]]"
+
+
 def parse_args(argv):
+    if any(a in ("-h", "--help") for a in argv):
+        print(USAGE)
+        sys.exit(0)
     if len(argv) > 2:
-        sys.exit("usage: kd_targets.py [PERSON [K]]")
+        sys.exit(USAGE)
     person = argv[0] if argv else "pr"
     try:
         K = int(argv[1]) if len(argv) > 1 else 20
