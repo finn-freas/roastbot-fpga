@@ -9,6 +9,9 @@ import tok as T
 EMOJI_SLOTS = ["️", "🤣", "🏻", "💙", "☺", "😂", "😍", "🤩", "🎉", "😭", "😃", "🤪", "😆", "💕", "🫶", "💗", "❤", "🎂", "🙏", "⚽", "😊", "😳", "😡", "🥳", "🤨", "😋", "🙂", "😔", "👌", "😜", "😁", "🥰", "👍", "😘", "💀", "😢", "😞", "😉", "😅", "🇸", "🤔", "🇺", "🇵", "👋", "♀", "🙌", "🦅", "🤞", "🇯", "👨", "👀", "😈", "🙃", "😩", "😎", "😬", "😠", "😤", "🥴", "🌺", "🌼", "🙄", "🍣", "😚", "🤷", "🤬", "😫", "🤓", "🏈", "😏", "✈", "😛", "🇷", "😗", "🎓", "😵", "👾", "🌚", "😣", "🤦", "👿", "💦", "🍕", "💩", "🎾", "💰", "🍳", "🇮", "😴", "✅", "😕", "🌸", "🐶"]
 
 
+USAGE = "usage: python scripts/emoji_slots.py"
+
+
 def check_slots(picked):
     if len(picked) > T.N_RESERVED:
         sys.exit(f"{len(picked)} emoji do not fit in {T.N_RESERVED} reserved slots")
@@ -17,7 +20,13 @@ def check_slots(picked):
         sys.exit(f"duplicate emoji in slot list: {' '.join(dup)}")
 
 
-def main():
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if any(a in ("-h", "--help") for a in argv):
+        print(USAGE)
+        sys.exit(0)
+    if argv:
+        sys.exit(USAGE)
     base_file = T.TOK / "tokenizer.json"
     if not base_file.is_file():
         sys.exit(f"{base_file} not found; train the tokenizer first")
