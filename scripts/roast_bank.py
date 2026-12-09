@@ -43,6 +43,9 @@ def load_mined(path):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
+    if any(a in ("-h", "--help") for a in argv):
+        print(USAGE)
+        sys.exit(0)
     if argv:
         sys.exit(USAGE)
     mined = load_mined(TIKTOK)

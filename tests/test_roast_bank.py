@@ -111,3 +111,11 @@ def test_main_drops_blocked_and_duplicate_comments(tmp_path, monkeypatch):
     assert "kys lol" not in bank
     assert "the muslim thing" not in bank
     assert bank[-1] == "fine one"
+
+
+@pytest.mark.parametrize("flag", ["-h", "--help"])
+def test_help_prints_usage_and_exits_zero(flag, capsys):
+    with pytest.raises(SystemExit) as e:
+        roast_bank.main([flag])
+    assert e.value.code == 0
+    assert "usage" in capsys.readouterr().out
