@@ -17,7 +17,13 @@ CHATS = [
 ]
 
 
+USAGE = "usage: convo_test.py [model] [norepeat] [repeat=X] [emoji=X]"
+
+
 def parse_args(argv):
+    if any(a in ("-h", "--help") for a in argv):
+        print(USAGE)
+        sys.exit(0)
     key = argv[0] if argv else "pr"
     norepeat = False
     repeat = emoji = None
@@ -37,7 +43,7 @@ def parse_args(argv):
             else:
                 emoji = x
         else:
-            sys.exit(f"unknown option {a!r}; usage: convo_test.py [model] [norepeat] [repeat=X] [emoji=X]")
+            sys.exit(f"unknown option {a!r}; {USAGE}")
     if not (chat.MODELS / f"{key}_board.pkl").exists() and not (chat.MODELS / f"{key}_board.pkl.xz").exists():
         sys.exit(f"no board model for {key!r} in {chat.MODELS}")
     return key, norepeat, repeat, emoji

@@ -107,3 +107,11 @@ def test_main_norepeat_clears_the_repeat_table(stubbed, monkeypatch):
     ct.main()
     assert stubbed[0][4] == {}
     assert stubbed[0][5] == 7.0
+
+
+@pytest.mark.parametrize("flag", ["-h", "--help"])
+def test_help_prints_usage_and_exits_zero(flag, capsys):
+    with pytest.raises(SystemExit) as e:
+        ct.parse_args([flag])
+    assert e.value.code == 0
+    assert "usage" in capsys.readouterr().out
