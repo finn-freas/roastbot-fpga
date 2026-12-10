@@ -1,6 +1,8 @@
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from scripts import tiktok_style as ts
@@ -84,3 +86,12 @@ def test_main_writes_the_highest_scored_candidates(monkeypatch, tmp_path, capsys
     assert kept == [pool[3], pool[2]]
     assert len(calls) == 1 and len(calls[0]) == 4
     assert "4 candidates" in capsys.readouterr().out
+
+
+def test_help_prints_usage_and_exits_zero(monkeypatch, capsys):
+    for flag in ("-h", "--help"):
+        monkeypatch.setattr(sys, "argv", ["tiktok_style.py", flag])
+        with pytest.raises(SystemExit) as e:
+            ts.main()
+        assert e.value.code == 0
+    assert capsys.readouterr().out.count("usage: tiktok_style.py") == 2

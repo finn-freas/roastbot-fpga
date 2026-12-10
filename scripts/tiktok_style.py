@@ -13,6 +13,7 @@ RATE = ("Is this TikTok comment a funny roast or teasing joke, the kind that get
         "9 = hilarious roast; 5 = mildly funny tease; 0 = not a joke (a question, praise, a product comment).\n"
         "Comment: {c}\nAnswer with only one digit.")
 TOP = 500
+USAGE = "usage: tiktok_style.py"
 
 
 def candidates(texts):
@@ -22,6 +23,9 @@ def candidates(texts):
 
 
 def main():
+    if any(a in ("-h", "--help") for a in sys.argv[1:]):
+        print(USAGE)
+        sys.exit(0)
     import torch
     from datasets import load_dataset
     ds = load_dataset("ahnnqoc/tiktok-product-video-comments", split="train").select_columns(["text"])
