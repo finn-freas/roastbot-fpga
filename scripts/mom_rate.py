@@ -9,9 +9,15 @@ OK = ["whats up", "what should i eat", "i got a new phone", "im bored", "wanna h
       "i beat my brother at 2k", "my hair is fire today", "what time is it"]
 
 
+USAGE = "usage: mom_rate.py MODEL_DIR CHATS"
+
+
 def parse_args(argv):
+    if any(a in ("-h", "--help") for a in argv):
+        print(USAGE)
+        sys.exit(0)
     if len(argv) != 2:
-        sys.exit("usage: mom_rate.py MODEL_DIR CHATS")
+        sys.exit(USAGE)
     if not os.path.isdir(argv[0]):
         sys.exit(f"{argv[0]} is not a directory")
     try:

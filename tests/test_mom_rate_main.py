@@ -1,3 +1,4 @@
+import pytest
 import sys
 from pathlib import Path
 
@@ -48,3 +49,11 @@ def test_gaps_between_consecutive_hits(monkeypatch, tmp_path, capsys):
     out = capsys.readouterr().out
     assert "30 mom lines in 1 chats of 30" in out
     assert out.strip().endswith("gaps " + str([1] * 29))
+
+
+def test_help_prints_usage_and_exits_zero(capsys):
+    for flag in ("-h", "--help"):
+        with pytest.raises(SystemExit) as e:
+            mom_rate.main([flag])
+        assert e.value.code == 0
+    assert capsys.readouterr().out.count("usage: mom_rate.py MODEL_DIR CHATS") == 2
