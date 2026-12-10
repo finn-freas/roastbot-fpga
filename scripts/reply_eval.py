@@ -163,6 +163,9 @@ USAGE = ("usage: reply_eval.py gen NAME N_BEST BUDGET [ALPHA [TEMP [CUT [ROUNDS]
 
 
 def parse_args(argv):
+    if any(a in ("-h", "--help") for a in argv):
+        print(USAGE)
+        sys.exit(0)
     cmd = argv[0] if argv else None
     rest = argv[1:]
     if cmd == "reference":

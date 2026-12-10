@@ -244,3 +244,11 @@ def test_sense_averages_token_log_probability_and_counts_poor_replies(tmp_path, 
     assert tok.padding_side == "right"
     assert "run: sense -15.000 nats/token" in line
     assert "1/2 replies below -4" in line
+
+
+def test_help_prints_usage_and_exits_zero(capsys):
+    for flag in ("-h", "--help"):
+        with pytest.raises(SystemExit) as e:
+            re_.parse_args([flag])
+        assert e.value.code == 0
+    assert capsys.readouterr().out.count("usage: reply_eval.py gen") == 2
