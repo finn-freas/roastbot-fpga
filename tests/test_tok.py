@@ -105,6 +105,14 @@ def test_check_args_rejects_unknown_argument():
         tok.check_args(["tok.py", "reuse"])
 
 
+@pytest.mark.parametrize("flag", ["-h", "--help"])
+def test_check_args_help_prints_usage_and_exits_zero(flag, capsys):
+    with pytest.raises(SystemExit) as e:
+        tok.check_args(["tok.py", flag])
+    assert e.value.code == 0
+    assert "usage: tok.py" in capsys.readouterr().out
+
+
 def corpus_rows(n):
     words = "alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima mike nov oscar papa quebec romeo".split()
     rows = []

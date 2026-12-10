@@ -108,6 +108,9 @@ def encode_split(tok, name, rng):
 
 
 def check_args(argv):
+    if any(a in ("-h", "--help") for a in argv[1:]):
+        print("usage: tok.py [--reuse]")
+        sys.exit(0)
     extra = [a for a in argv[1:] if a != "--reuse"]
     if extra:
         sys.exit(f"unknown argument {extra[0]!r}; usage: tok.py [--reuse]")
