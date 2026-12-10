@@ -163,6 +163,9 @@ USAGE = "usage: python src/pack.py model.pkl"
 
 
 def load_model(argv):
+    if any(a in ("-h", "--help") for a in argv):
+        print(USAGE)
+        sys.exit(0)
     if len(argv) != 1:
         sys.exit(USAGE)
     src = Path(argv[0])

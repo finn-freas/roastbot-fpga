@@ -110,3 +110,11 @@ def test_load_model_returns_path_and_dict(tmp_path):
     good.write_bytes(pickle.dumps({"cfg": 1}))
     src, p = P.load_model([str(good)])
     assert src == good and p == {"cfg": 1}
+
+
+def test_help_prints_usage_and_exits_zero(capsys):
+    for flag in ("-h", "--help"):
+        with pytest.raises(SystemExit) as e:
+            P.load_model([flag])
+        assert e.value.code == 0
+    assert capsys.readouterr().out.count("usage: python src/pack.py") == 2
