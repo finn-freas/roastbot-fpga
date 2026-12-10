@@ -118,3 +118,12 @@ def test_main_reports_unreadable_or_malformed_input(tmp_path, monkeypatch):
         with pytest.raises(SystemExit) as e:
             regen_lines.main()
         assert "cannot read" in str(e.value)
+
+
+def test_help_prints_usage_and_exits_zero(monkeypatch, capsys):
+    for flag in ("-h", "--help"):
+        monkeypatch.setattr(sys, "argv", ["regen_lines.py", flag])
+        with pytest.raises(SystemExit) as e:
+            regen_lines.main()
+        assert e.value.code == 0
+    assert capsys.readouterr().out.count("usage: regen_lines.py") == 2

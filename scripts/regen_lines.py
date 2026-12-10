@@ -43,9 +43,15 @@ def ask(item, gpu=True):
     return None
 
 
+USAGE = "usage: regen_lines.py input.json output.json [gpu=0|1] [par=N]"
+
+
 def main():
+    if any(a in ("-h", "--help") for a in sys.argv[1:]):
+        print(USAGE)
+        sys.exit(0)
     if len(sys.argv) < 3:
-        sys.exit("usage: regen_lines.py input.json output.json [gpu=0|1] [par=N]")
+        sys.exit(USAGE)
     opt = {}
     for a in sys.argv[3:]:
         k, eq, v = a.partition("=")
