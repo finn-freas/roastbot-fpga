@@ -12,19 +12,25 @@ ASK = ("A teenager (F) is texting a savage roast bot (B).\n{ctx}\nB's last text 
        "nowhere, ignores what F said, or doesn't make sense.\nAnswer with only Y or N.")
 
 
+USAGE = "usage: mom_judge.py [DROP] [dst=NAME]"
+
+
 def parse_args(argv):
+    if any(a in ("-h", "--help") for a in argv):
+        print(USAGE)
+        sys.exit(0)
     opt = {}
     pos = []
     for a in argv:
         if "=" in a:
             k, v = a.split("=", 1)
             if k != "dst":
-                sys.exit(f"unknown option {k!r}\nusage: mom_judge.py [DROP] [dst=NAME]")
+                sys.exit(f"unknown option {k!r}\n{USAGE}")
             opt[k] = v
         else:
             pos.append(a)
     if len(pos) > 1:
-        sys.exit("usage: mom_judge.py [DROP] [dst=NAME]")
+        sys.exit(USAGE)
     drop = 0.25
     if pos:
         try:

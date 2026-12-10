@@ -86,3 +86,11 @@ def test_conversation_cut_below_two_bot_turns_is_dropped(judge):
     mom_judge.main(["0"])
     rows = [json.loads(line)["turns"] for line in open(judge / "train.jsonl")]
     assert rows == [GOOD]
+
+
+def test_help_prints_usage_and_exits_zero(capsys):
+    for flag in ("-h", "--help"):
+        with pytest.raises(SystemExit) as e:
+            mom_judge.parse_args([flag])
+        assert e.value.code == 0
+    assert capsys.readouterr().out.count("usage: mom_judge.py") == 2
