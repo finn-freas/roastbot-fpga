@@ -193,3 +193,12 @@ def test_style_lines_reads_the_style_file(monkeypatch, tmp_path):
     (tmp_path / "data" / "style" / "tiktok_roasts.json").write_text('["a b", "c"]')
     monkeypatch.setattr(g, "ROOT", tmp_path)
     assert g.style_lines() == ["a b", "c"]
+
+
+def test_help_prints_usage_and_exits_zero(capsys):
+    import pytest
+    for flag in ("-h", "--help"):
+        with pytest.raises(SystemExit) as e:
+            g.parse_args([flag])
+        assert e.value.code == 0
+    assert capsys.readouterr().out.count("usage: gen_dialogs.py") == 2

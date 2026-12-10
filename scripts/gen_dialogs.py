@@ -134,6 +134,9 @@ MODE_FLAGS = ("both", "argue", "mom", "mom2", "mom3")
 
 
 def parse_args(argv):
+    if any(a in ("-h", "--help") for a in argv):
+        print(USAGE)
+        sys.exit(0)
     if len(argv) > 3:
         sys.exit(USAGE)
     n = 1500
