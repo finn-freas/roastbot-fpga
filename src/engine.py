@@ -170,6 +170,9 @@ USAGE = "usage: python src/engine.py model.pkl [tokens]  (tokens >= 1)"
 
 
 def parse_args(argv):
+    if any(a in ("-h", "--help") for a in argv):
+        print(USAGE)
+        sys.exit(0)
     if not 1 <= len(argv) <= 2:
         sys.exit(USAGE)
     try:

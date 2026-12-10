@@ -65,6 +65,14 @@ def test_parse_args_rejects_a_bad_command_line(argv):
         E.parse_args(argv)
 
 
+@pytest.mark.parametrize("flag", ["-h", "--help"])
+def test_parse_args_help_prints_usage_and_exits_zero(flag, capsys):
+    with pytest.raises(SystemExit) as e:
+        E.parse_args([flag])
+    assert e.value.code == 0
+    assert "usage: python src/engine.py" in capsys.readouterr().out
+
+
 def test_main_runs_a_packed_model_and_checks_the_token_count(tiny, tmp_path, monkeypatch, capsys):
     import pickle
     src = tmp_path / "tiny.pkl"
