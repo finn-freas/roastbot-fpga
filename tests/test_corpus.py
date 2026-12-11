@@ -138,3 +138,12 @@ def test_main_writes_split_files_and_stats(tmp_path, monkeypatch):
     assert stats["soda_dialogues"] == 4
     assert stats["reddit_dialogues"] == 1
     assert stats["reddit_chars"] == len("first") + len("second")
+
+
+@pytest.mark.parametrize("flag", ["-h", "--help"])
+def test_help_prints_usage_and_exits_zero(flag, monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["corpus.py", flag])
+    with pytest.raises(SystemExit) as e:
+        corpus.main()
+    assert e.value.code == 0
+    assert "usage: python src/corpus.py" in capsys.readouterr().out

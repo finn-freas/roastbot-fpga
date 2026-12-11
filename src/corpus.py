@@ -2,6 +2,7 @@ import glob
 import json
 import random
 import re
+import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -10,6 +11,7 @@ import pyarrow.parquet as pq
 ROOT = Path(__file__).resolve().parent.parent
 RAW, OUT = ROOT / "data" / "raw", ROOT / "data" / "corpus"
 MAX_CHARS = 280
+USAGE = "usage: python src/corpus.py"
 URL = re.compile(r"https?://|www\.|\]\(|&gt;|&amp;|/u/|/r/|\bu/|\br/", re.I)
 
 
@@ -82,6 +84,9 @@ def reddit_chains(path, min_len=2, max_len=8):
 
 
 def main():
+    if any(a in ("-h", "--help") for a in sys.argv[1:]):
+        print(USAGE)
+        sys.exit(0)
     rng = random.Random(0)
     OUT.mkdir(parents=True, exist_ok=True)
     stats = Counter()
