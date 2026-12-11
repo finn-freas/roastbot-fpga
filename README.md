@@ -83,6 +83,13 @@ python scripts/sdram_diag.py [rounds [words]]    # SDRAM read/write test (defaul
 
 `chat.py --board` uploads the model itself when the board does not hold it. `FB_MODELS` points the chat tools at another models directory.
 
+The Python unit tests need no weights, datasets, GPU or board. They run on the CPU in under a minute:
+
+```bash
+pip install numpy torch tokenizers pyarrow pytest
+python -m pytest -q tests
+```
+
 To train your own from scratch, run `scripts/train_roastbot.sh` (needs a GPU with 8 GB).
 
 ENJOY!!!
