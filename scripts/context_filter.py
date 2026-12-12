@@ -254,6 +254,11 @@ def main():
     src, dst = ROOT / "data" / "people" / a.src, ROOT / "data" / "people" / a.dst
     if dst.exists():
         sys.exit(f"{dst} exists: pick a new name")
+    for split in ("train", "val"):
+        if not (src / f"{split}.jsonl").is_file():
+            sys.exit(f"{src / f'{split}.jsonl'} not found; --src must name a folder under data/people")
+    if not Path(a.scorer).is_file():
+        sys.exit(f"scorer model {a.scorer} not found; pass --scorer with a trained .pt file")
     tok = T.load_chat()
     net, seq = load_scorer(a.scorer)
     data, rep = {}, {}

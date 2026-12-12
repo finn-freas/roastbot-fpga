@@ -50,6 +50,7 @@ def env(tmp_path, monkeypatch):
     write_split(src, CONVS)
     for split in ("train", "val"):
         (src / f"kd_{split}.pkl").write_bytes(pickle.dumps({"K": 1, "rows": kd_rows(CONVS)}))
+    (tmp_path / "scorer.pt").write_bytes(b"")
     monkeypatch.setattr(cf.T, "load_chat", lambda: FakeTok())
     monkeypatch.setattr(cf, "load_scorer", lambda path: (None, 64))
     monkeypatch.setattr(cf, "score", lambda net, seq, tok, convs: [list(r) for r in SCORES])
@@ -57,7 +58,8 @@ def env(tmp_path, monkeypatch):
 
 
 def run(monkeypatch, *args):
-    monkeypatch.setattr(sys, "argv", ["context_filter.py", "--src", "src", *args])
+    argv = ["context_filter.py", "--src", "src", "--scorer", str(cf.ROOT / "scorer.pt"), *args]
+    monkeypatch.setattr(sys, "argv", argv)
     cf.main()
 
 
@@ -98,3 +100,20 @@ def test_main_cut_mode_ends_conversations_before_the_first_bad_line(env, monkeyp
     kd = pickle.loads((out / "kd_train.pkl").read_bytes())
     assert len(kd["rows"]) == 2
     assert all(len(r[0]) == len(r[1]) for r in kd["rows"])
+
+
+def test_main_reports_a_missing_source(env, monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["context_filter.py", "--src", "nope", "--dst", "out"])
+    with pytest.raises(SystemExit) as e:
+        cf.main()
+    assert "not found" in str(e.value)
+    assert not (env / "data" / "people" / "out").exists()
+
+
+def test_main_reports_a_missing_scorer(env, monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["context_filter.py", "--src", "src", "--dst", "out",
+                                      "--scorer", str(env / "none.pt")])
+    with pytest.raises(SystemExit) as e:
+        cf.main()
+    assert "scorer model" in str(e.value)
+    assert not (env / "data" / "people" / "out").exists()
