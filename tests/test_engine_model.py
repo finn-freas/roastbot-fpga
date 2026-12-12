@@ -124,3 +124,12 @@ def test_kv8_calibrate_cap_limits_the_sequences_scanned(tiny):
     both = B.kv8_calibrate(q2, [toks[:2], [int(t) for t in range(1, 17)]], max_tokens=10 ** 6)
     assert (both >= short).all()
     assert "kv8" in p
+
+
+def test_main_reports_a_missing_model_with_the_engine_usage(tmp_path, monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["engine.py", str(tmp_path / "none.pkl")])
+    with pytest.raises(SystemExit) as e:
+        E.main()
+    assert "no such model file" in str(e.value)
+    assert E.USAGE in str(e.value)
+    assert "pack.py" not in str(e.value)

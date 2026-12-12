@@ -162,15 +162,15 @@ def microcode(p, img):
 USAGE = "usage: python src/pack.py model.pkl"
 
 
-def load_model(argv):
+def load_model(argv, usage=USAGE):
     if any(a in ("-h", "--help") for a in argv):
-        print(USAGE)
+        print(usage)
         sys.exit(0)
     if len(argv) != 1:
-        sys.exit(USAGE)
+        sys.exit(usage)
     src = Path(argv[0])
     if not src.is_file():
-        sys.exit(f"{src}: no such model file\n{USAGE}")
+        sys.exit(f"{src}: no such model file\n{usage}")
     try:
         p = pickle.loads(src.read_bytes())
     except (pickle.UnpicklingError, EOFError, AttributeError, ImportError, IndexError, ValueError) as e:

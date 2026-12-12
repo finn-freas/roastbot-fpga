@@ -186,7 +186,7 @@ def parse_args(argv):
 
 def main():
     path, n = parse_args(sys.argv[1:])
-    p = P.load_model([path])[1]
+    p = P.load_model([path], USAGE)[1]
     if n > p["cfg"].seq_len:
         sys.exit(f"{path}: the model has {p['cfg'].seq_len} positions, so tokens must be at most {p['cfg'].seq_len}")
     rng = np.random.default_rng(0)

@@ -118,3 +118,9 @@ def test_help_prints_usage_and_exits_zero(capsys):
             P.load_model([flag])
         assert e.value.code == 0
     assert capsys.readouterr().out.count("usage: python src/pack.py") == 2
+
+
+def test_load_model_shows_the_usage_it_is_given(tmp_path):
+    with pytest.raises(SystemExit) as e:
+        P.load_model([str(tmp_path / "none.pkl")], "usage: other")
+    assert str(e.value).endswith("usage: other")
