@@ -192,3 +192,26 @@ def test_main_rejects_an_unknown_command(monkeypatch):
     with pytest.raises(SystemExit) as e:
         add_regen.main()
     assert e.value.code == 2
+
+
+def test_items_reports_a_missing_source(tmp_path, monkeypatch):
+    monkeypatch.setattr(add_regen, "ROOT", tmp_path)
+    with pytest.raises(SystemExit) as e:
+        add_regen.items(Namespace(src="nope", out=str(tmp_path / "o.json"), turns=2, all=False))
+    assert "train.jsonl not found" in str(e.value)
+    assert not (tmp_path / "o.json").exists()
+
+
+def test_build_reports_missing_inputs_and_creates_nothing(tmp_path, monkeypatch):
+    setup_build(tmp_path, monkeypatch, [])
+    with pytest.raises(SystemExit) as e:
+        add_regen.build(build_args(items=None))
+    assert "--items" in str(e.value)
+    with pytest.raises(SystemExit) as e:
+        add_regen.build(build_args(items=str(tmp_path / "none.json")))
+    assert "none.json not found" in str(e.value)
+    (tmp_path / "data" / "people" / "src" / "filter_report.json").unlink()
+    with pytest.raises(SystemExit) as e:
+        add_regen.build(build_args(items=write_items(tmp_path, [])))
+    assert "filter_report.json not found" in str(e.value)
+    assert not (tmp_path / "data" / "people" / "dst").exists()

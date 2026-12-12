@@ -13,8 +13,15 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 
+def need(*paths):
+    for p in paths:
+        if not Path(p).is_file():
+            sys.exit(f"{p} not found")
+
+
 def items(a):
     src = ROOT / "data" / "people" / a.src
+    need(src / "train.jsonl")
     out = []
     for i, line in enumerate(open(src / "train.jsonl")):
         c = json.loads(line)["turns"]
@@ -37,6 +44,9 @@ def build(a):
     src, dst = ROOT / "data" / "people" / a.src, ROOT / "data" / "people" / a.dst
     if dst.exists():
         sys.exit(f"{dst} exists: pick a new name")
+    if not a.items:
+        sys.exit("build needs --items")
+    need(src / "filter_report.json", src / "train.jsonl", src / "val.jsonl", a.items)
     rep_src = json.loads((src / "filter_report.json").read_text())
     thr = rep_src["threshold"] if a.min_score is None else a.min_score
     drop = {int(i) for i in a.drop.split(",") if i}
