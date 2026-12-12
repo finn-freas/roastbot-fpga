@@ -81,6 +81,8 @@ python scripts/board_check.py [model] [--best] [--argue]   # compare board repli
 python scripts/sdram_diag.py [rounds [words]]    # SDRAM read/write test (default 20 rounds, 65536 words)
 ```
 
+The repo holds the model as `models/pr_board.pkl.xz`. The first chat unpacks it to `models/pr_board.pkl`, which the commands above read, and `xz -dk models/pr_board.pkl.xz` does the same without starting a chat.
+
 `chat.py --board` uploads the model itself when the board does not hold it. `FB_MODELS` points the chat tools at another models directory.
 
 The Python unit tests need no weights, datasets, GPU or board. They run on the CPU in under a minute:
