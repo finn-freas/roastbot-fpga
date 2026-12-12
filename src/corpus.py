@@ -87,6 +87,10 @@ def main():
     if any(a in ("-h", "--help") for a in sys.argv[1:]):
         print(USAGE)
         sys.exit(0)
+    soda_files = [RAW / "soda" / "train.parquet", RAW / "soda" / "valid.parquet"]
+    missing = [str(p) for p in soda_files if not p.is_file()]
+    if missing:
+        sys.exit(f"missing {', '.join(missing)}; download the data first (scripts/download.sh)")
     rng = random.Random(0)
     OUT.mkdir(parents=True, exist_ok=True)
     stats = Counter()
@@ -97,7 +101,7 @@ def main():
             stats[d["src"] + "_dialogues"] += 1
             stats[d["src"] + "_chars"] += sum(len(t) for _, t in d["turns"])
 
-        for p in [RAW / "soda" / "train.parquet", RAW / "soda" / "valid.parquet"]:
+        for p in soda_files:
             for d in soda(p, rng):
                 put(d)
         print(dict(stats), flush=True)

@@ -147,3 +147,17 @@ def test_help_prints_usage_and_exits_zero(flag, monkeypatch, capsys):
         corpus.main()
     assert e.value.code == 0
     assert "usage: python src/corpus.py" in capsys.readouterr().out
+
+
+def test_main_stops_before_touching_the_output_when_the_soda_files_are_missing(tmp_path, monkeypatch):
+    raw, out = tmp_path / "raw", tmp_path / "corpus"
+    (raw / "soda").mkdir(parents=True)
+    out.mkdir()
+    (out / "train.jsonl").write_text("keep\n")
+    monkeypatch.setattr(corpus, "RAW", raw)
+    monkeypatch.setattr(corpus, "OUT", out)
+    monkeypatch.setattr(sys, "argv", ["corpus.py"])
+    with pytest.raises(SystemExit) as e:
+        corpus.main()
+    assert "train.parquet" in str(e.value) and "valid.parquet" in str(e.value)
+    assert (out / "train.jsonl").read_text() == "keep\n"
