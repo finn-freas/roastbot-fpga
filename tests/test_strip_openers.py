@@ -76,3 +76,11 @@ def test_main_refuses_an_existing_destination(root, monkeypatch):
     with pytest.raises(SystemExit) as e:
         strip_openers.main()
     assert "exists" in str(e.value)
+
+
+def test_main_reports_a_missing_source_and_creates_nothing(root, monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["strip_openers", "--src", "nope", "--dst", "b"])
+    with pytest.raises(SystemExit) as e:
+        strip_openers.main()
+    assert "not found" in str(e.value)
+    assert not (root / "data" / "people" / "b").exists()

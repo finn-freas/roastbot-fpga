@@ -32,6 +32,9 @@ def main():
     src, dst = ROOT / "data" / "people" / a.src, ROOT / "data" / "people" / a.dst
     if dst.exists():
         sys.exit(f"{dst} exists: pick a new name")
+    for split in ("train", "val"):
+        if not (src / f"{split}.jsonl").is_file():
+            sys.exit(f"{src / f'{split}.jsonl'} not found; --src must name a folder under data/people")
     dst.mkdir(parents=True)
     rep = {}
     for split in ("train", "val"):
