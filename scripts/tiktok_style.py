@@ -26,6 +26,8 @@ def main():
     if any(a in ("-h", "--help") for a in sys.argv[1:]):
         print(USAGE)
         sys.exit(0)
+    if len(sys.argv) > 1:
+        sys.exit(USAGE)
     import torch
     from datasets import load_dataset
     ds = load_dataset("ahnnqoc/tiktok-product-video-comments", split="train").select_columns(["text"])

@@ -75,6 +75,7 @@ def run_main(monkeypatch, tmp_path, texts, top=500):
     monkeypatch.setattr(ts, "chat", lambda tok, system, user: user)
     monkeypatch.setattr(ts, "ROOT", tmp_path)
     monkeypatch.setattr(ts, "TOP", top)
+    monkeypatch.setattr(sys, "argv", ["tiktok_style.py"])
     ts.main()
     return json.loads((tmp_path / "data" / "style" / "tiktok_roasts.json").read_text()), Tok.calls
 
@@ -95,3 +96,10 @@ def test_help_prints_usage_and_exits_zero(monkeypatch, capsys):
             ts.main()
         assert e.value.code == 0
     assert capsys.readouterr().out.count("usage: tiktok_style.py") == 2
+
+
+def test_rejects_extra_arguments(monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["tiktok_style.py", "extra"])
+    with pytest.raises(SystemExit) as e:
+        ts.main()
+    assert e.value.code == ts.USAGE
