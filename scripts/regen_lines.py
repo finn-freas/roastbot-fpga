@@ -1,4 +1,4 @@
-import json, sys, time, re, urllib.request
+import json, os, sys, time, re, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 URL = "http://127.0.0.1:11434/api/chat"
@@ -66,6 +66,11 @@ def main():
         items = json.load(open(sys.argv[1]))
     except (OSError, ValueError) as e:
         sys.exit(f"cannot read {sys.argv[1]}: {e}")
+    if not isinstance(items, list) or not all(isinstance(it, dict) and "ctx" in it for it in items):
+        sys.exit(f"{sys.argv[1]} must hold a JSON list of items with a ctx field")
+    out_dir = os.path.dirname(os.path.abspath(sys.argv[2]))
+    if not os.path.isdir(out_dir):
+        sys.exit(f"{out_dir} is not a directory")
     gpu, par = opt.get("gpu", "1") == "1", int(opt.get("par", 8))
     t0 = time.time()
     with ThreadPoolExecutor(par) as ex:

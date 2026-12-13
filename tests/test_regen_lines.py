@@ -120,6 +120,20 @@ def test_main_reports_unreadable_or_malformed_input(tmp_path, monkeypatch):
         assert "cannot read" in str(e.value)
 
 
+def test_main_checks_items_and_output_folder_before_generating(requests, tmp_path, monkeypatch):
+    sent = requests()
+    cases = [("{}", "o.json", "JSON list"), ("[1]", "o.json", "JSON list"), ('[{"id": 1}]', "o.json", "JSON list"),
+             (json.dumps([ITEM]), "nodir/o.json", "not a directory")]
+    for text, dst, msg in cases:
+        src = tmp_path / "in.json"
+        src.write_text(text)
+        monkeypatch.setattr(sys, "argv", ["regen_lines.py", str(src), str(tmp_path / dst)])
+        with pytest.raises(SystemExit) as e:
+            regen_lines.main()
+        assert msg in str(e.value)
+    assert sent == []
+
+
 def test_help_prints_usage_and_exits_zero(monkeypatch, capsys):
     for flag in ("-h", "--help"):
         monkeypatch.setattr(sys, "argv", ["regen_lines.py", flag])
