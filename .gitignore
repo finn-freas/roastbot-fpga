@@ -11,3 +11,5 @@ data/tok/*.bin
 data/tok/info.json
 data/people/*/partial.jsonl
 data/people/*/emoji_scores_*.json
+.coverage
+.pytest_cache/
