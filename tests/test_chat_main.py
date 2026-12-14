@@ -132,3 +132,17 @@ def test_board_session_rejects_settings_that_do_not_fit_the_link(monkeypatch, se
     assert "temperature 0.01 " in out
     assert "/cut: not a valid value: 300" in out
     assert "cutoff: only words within 255.0" in out
+
+
+def test_bad_seed_exits_before_loading_the_model_or_opening_the_board(monkeypatch):
+    import link
+
+    def fail(*args):
+        raise AssertionError("opened too early")
+
+    monkeypatch.setattr(T, "load_chat", fail)
+    monkeypatch.setattr(link, "connect", fail)
+    monkeypatch.setattr(sys, "argv", ["chat.py", "--board", "--seed", "abc"])
+    with pytest.raises(SystemExit) as e:
+        C.main()
+    assert "--seed" in str(e.value)

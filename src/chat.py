@@ -778,6 +778,7 @@ def board_reply(person, tok, text, temp, cut, emoji=0.5):
 
 def main():
     check_options(sys.argv)
+    seed = startup_seed(sys.argv)
     tok = T.load_chat()
     keys = [k for k in ["pr"] if board_file(MODELS, k).exists()]
     if not keys:
@@ -792,7 +793,6 @@ def main():
         people = {k: Person(k) for k in keys}
     cur = next(iter(people.values()))
     temp, cut, emoji, best = None, 4.0, None, None
-    seed = startup_seed(sys.argv)
     rng = make_rng(seed)
     if link:
         link.seed(rng.x)
