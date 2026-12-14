@@ -117,3 +117,18 @@ def test_main_reports_a_missing_scorer(env, monkeypatch):
         cf.main()
     assert "scorer model" in str(e.value)
     assert not (env / "data" / "people" / "out").exists()
+
+
+@pytest.mark.parametrize("args", [("--drop", "1.5"), ("--drop", "-0.1"), ("--copy", "2"), ("--target-drop", "1.1"),
+                                  ("--shuffles", "0")])
+def test_main_rejects_out_of_range_numbers_before_loading_anything(env, monkeypatch, capsys, args):
+    def fail(*a, **k):
+        raise AssertionError("loaded before checking the arguments")
+
+    monkeypatch.setattr(cf.T, "load_chat", fail)
+    monkeypatch.setattr(cf, "load_scorer", fail)
+    with pytest.raises(SystemExit) as e:
+        run(monkeypatch, "--dst", "out", *args)
+    assert e.value.code == 2
+    assert args[0] in capsys.readouterr().err
+    assert not (env / "data" / "people" / "out").exists()

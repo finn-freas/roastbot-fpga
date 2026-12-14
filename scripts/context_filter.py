@@ -251,6 +251,11 @@ def main():
                     help="mask: bad bot lines stay as context but are not trained on (speaker 2); "
                          "cut: conversations end before their first bad line")
     a = ap.parse_args()
+    for flag, value in (("--drop", a.drop), ("--copy", a.copy), ("--target-drop", a.target_drop)):
+        if not 0 <= value <= 1:
+            ap.error(f"{flag} must be between 0 and 1, got {value}")
+    if a.shuffles < 1:
+        ap.error("--shuffles must be 1 or more")
     src, dst = ROOT / "data" / "people" / a.src, ROOT / "data" / "people" / a.dst
     if dst.exists():
         sys.exit(f"{dst} exists: pick a new name")
