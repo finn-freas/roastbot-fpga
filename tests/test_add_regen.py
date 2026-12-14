@@ -180,7 +180,7 @@ def test_main_dispatches_to_items_and_build(tmp_path, monkeypatch):
     calls = []
     monkeypatch.setattr(add_regen, "items", lambda a: calls.append(("items", a.src, a.turns)))
     monkeypatch.setattr(add_regen, "build", lambda a: calls.append(("build", a.dst, a.repeat, a.min_score)))
-    monkeypatch.setattr(sys, "argv", ["add_regen.py", "items", "--src", "s1", "--turns", "3"])
+    monkeypatch.setattr(sys, "argv", ["add_regen.py", "items", "--src", "s1", "--turns", "3", "--out", "o.json"])
     add_regen.main()
     monkeypatch.setattr(sys, "argv", ["add_regen.py", "build", "--dst", "d1", "--repeat", "2"])
     add_regen.main()
@@ -215,3 +215,14 @@ def test_build_reports_missing_inputs_and_creates_nothing(tmp_path, monkeypatch)
         add_regen.build(build_args(items=write_items(tmp_path, [])))
     assert "filter_report.json not found" in str(e.value)
     assert not (tmp_path / "data" / "people" / "dst").exists()
+
+
+@pytest.mark.parametrize("argv, flag", [(["items"], "--out"), (["build", "--items", "i.json"], "--dst")])
+def test_main_requires_the_output_option_of_the_command(monkeypatch, capsys, argv, flag):
+    monkeypatch.setattr(add_regen, "items", lambda a: pytest.fail("ran"))
+    monkeypatch.setattr(add_regen, "build", lambda a: pytest.fail("ran"))
+    monkeypatch.setattr(sys, "argv", ["add_regen.py", *argv])
+    with pytest.raises(SystemExit) as e:
+        add_regen.main()
+    assert e.value.code == 2
+    assert flag in capsys.readouterr().err

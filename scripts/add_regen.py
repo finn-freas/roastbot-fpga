@@ -129,6 +129,10 @@ def main():
     ap.add_argument("--seed", type=int, default=8)
     ap.add_argument("--scorer", default=str(ROOT / "models" / "pre_b16L.pt"))
     a = ap.parse_args()
+    if a.cmd == "items" and not a.out:
+        ap.error("items needs --out")
+    if a.cmd == "build" and not a.dst:
+        ap.error("build needs --dst")
     items(a) if a.cmd == "items" else build(a)
 
 
