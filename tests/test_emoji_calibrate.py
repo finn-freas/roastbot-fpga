@@ -19,6 +19,7 @@ def tree(tmp_path, monkeypatch):
     d.mkdir(parents=True)
     for split in ("train", "val"):
         (d / f"{split}.jsonl").write_text("")
+    monkeypatch.setattr(ec.torch.cuda, "is_available", lambda: True)
     return tmp_path
 
 
@@ -166,3 +167,10 @@ def test_help_prints_usage_and_exits_zero(flag, capsys):
         ec.parse_args([flag])
     assert e.value.code == 0
     assert "usage" in capsys.readouterr().out
+
+
+def test_main_needs_a_gpu(tree, monkeypatch):
+    monkeypatch.setattr(ec.torch.cuda, "is_available", lambda: False)
+    monkeypatch.setattr(sys, "argv", ["emoji_calibrate.py"])
+    with pytest.raises(SystemExit, match="no CUDA GPU"):
+        ec.main()

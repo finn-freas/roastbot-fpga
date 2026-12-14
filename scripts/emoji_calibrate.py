@@ -110,6 +110,8 @@ def parse_args(argv):
 def main():
     global MDIR
     MDIR, keys = parse_args(sys.argv[1:])
+    if not torch.cuda.is_available():
+        sys.exit("no CUDA GPU found; the calibration runs the model on the GPU")
     for key in keys:
         pred_tok, real_tok = measure(key)
         pred, actual = pred_tok.sum().item(), real_tok.sum().item()
