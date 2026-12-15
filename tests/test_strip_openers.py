@@ -84,3 +84,12 @@ def test_main_reports_a_missing_source_and_creates_nothing(root, monkeypatch):
         strip_openers.main()
     assert "not found" in str(e.value)
     assert not (root / "data" / "people" / "b").exists()
+
+
+@pytest.mark.parametrize("flag,value,message", [("--max-q", "0", "--max-q"), ("--min-rest", "-1", "--min-rest")])
+def test_main_rejects_out_of_range_options_before_creating_anything(root, monkeypatch, flag, value, message):
+    monkeypatch.setattr(sys, "argv", ["strip_openers", "--src", "a", "--dst", "b", flag, value])
+    with pytest.raises(SystemExit) as e:
+        strip_openers.main()
+    assert message in str(e.value)
+    assert not (root / "data" / "people" / "b").exists()

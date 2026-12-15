@@ -29,6 +29,10 @@ def main():
     ap.add_argument("--max-q", type=int, default=4)
     ap.add_argument("--min-rest", type=int, default=3)
     a = ap.parse_args()
+    if a.max_q < 1:
+        sys.exit("--max-q must be at least 1")
+    if a.min_rest < 0:
+        sys.exit("--min-rest must not be negative")
     src, dst = ROOT / "data" / "people" / a.src, ROOT / "data" / "people" / a.dst
     if dst.exists():
         sys.exit(f"{dst} exists: pick a new name")
