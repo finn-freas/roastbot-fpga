@@ -20,6 +20,12 @@ def parse_args(argv):
     style_file = ROOT / "data" / "style" / "tiktok_roasts.json"
     if not style_file.is_file():
         sys.exit(f"{style_file} not found")
+    try:
+        style = json.loads(style_file.read_text())
+    except ValueError as e:
+        sys.exit(f"{style_file} is not valid JSON: {e}")
+    if not isinstance(style, list) or not all(isinstance(x, str) for x in style):
+        sys.exit(f"{style_file} must hold a JSON list of strings")
     for src in sources:
         for split in ("train", "val"):
             f = ROOT / "data" / "people" / src / f"{split}.jsonl"

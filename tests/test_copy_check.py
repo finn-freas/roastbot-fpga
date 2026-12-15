@@ -71,3 +71,20 @@ def test_help_prints_usage_and_exits_zero(flag, capsys):
         copy_check.parse_args([flag])
     assert e.value.code == 0
     assert "usage" in capsys.readouterr().out
+
+
+def test_style_file_that_is_not_json_is_named(root):
+    people(root, "a", [])
+    (root / "data" / "style" / "tiktok_roasts.json").write_text("[1, ")
+    with pytest.raises(SystemExit) as e:
+        copy_check.parse_args(["a"])
+    assert "tiktok_roasts.json is not valid JSON" in str(e.value)
+
+
+@pytest.mark.parametrize("body", ['{"a": "b"}', "[1, 2]", '"text"'])
+def test_style_file_must_be_a_list_of_strings(root, body):
+    people(root, "a", [])
+    (root / "data" / "style" / "tiktok_roasts.json").write_text(body)
+    with pytest.raises(SystemExit) as e:
+        copy_check.parse_args(["a"])
+    assert "list of strings" in str(e.value)
