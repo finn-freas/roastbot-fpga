@@ -14,6 +14,8 @@ def main():
         sys.exit(0)
     if len(sys.argv) > 2:
         sys.exit("usage: unigram.py [output_dir]")
+    if len(sys.argv) > 1 and sys.argv[1].startswith("-"):
+        sys.exit(f"unknown option {sys.argv[1]!r}\nusage: unigram.py [output_dir]")
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "models"
     val = T.TOK / "val.bin"
     if not val.is_file():

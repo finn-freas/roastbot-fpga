@@ -58,3 +58,13 @@ def test_help_prints_usage_without_creating_a_directory(flag, tmp_path, monkeypa
     assert e.value.code == 0
     assert "usage" in capsys.readouterr().out
     assert not (tmp_path / flag).exists()
+
+
+def test_unknown_option_is_rejected_without_creating_a_directory(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(T, "TOK", tmp_path)
+    monkeypatch.setattr(sys, "argv", ["unigram.py", "--out"])
+    with pytest.raises(SystemExit) as e:
+        unigram.main()
+    assert "unknown option '--out'" in str(e.value)
+    assert not (tmp_path / "--out").exists()
