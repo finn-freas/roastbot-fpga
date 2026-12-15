@@ -34,7 +34,11 @@ def test_gen_defaults_and_options(out):
 @pytest.mark.parametrize("argv,msg", [(["gen", "n", "x", "1"], "must be integers"),
                                       (["gen", "n", "0", "1"], "at least 1"),
                                       (["gen", "n", "1", "1", "a"], "must be numbers"),
-                                      (["gen", "n", "1", "1", "0", "1", "1", "1.5"], "ROUNDS")])
+                                      (["gen", "n", "1", "1", "0", "1", "1", "1.5"], "ROUNDS"),
+                                      (["gen", "n", "1", "1", "nan"], "finite"),
+                                      (["gen", "n", "1", "1", "0.3", "inf"], "finite"),
+                                      (["gen", "n", "1", "1", "0.3", "0"], "TEMP"),
+                                      (["gen", "n", "1", "1", "0.3", "-0.5"], "TEMP")])
 def test_gen_rejects_bad_values(out, argv, msg):
     with pytest.raises(SystemExit) as e:
         re_.parse_args(argv)

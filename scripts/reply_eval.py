@@ -1,4 +1,5 @@
 import json
+import math
 import os
 import re
 import sys
@@ -185,6 +186,10 @@ def parse_args(argv):
             f = [float(a) for a in rest[3:]]
         except ValueError:
             raise SystemExit(f"the options after BUDGET must be numbers, got {' '.join(rest[3:])!r}")
+        if not all(math.isfinite(x) for x in f):
+            raise SystemExit(f"the options after BUDGET must be finite numbers, got {' '.join(rest[3:])!r}")
+        if len(f) >= 2 and f[1] <= 0:
+            raise SystemExit(f"TEMP must be above 0, got {rest[4]!r}")
         if len(f) == 4 and (f[3] != int(f[3]) or f[3] < 1):
             raise SystemExit(f"ROUNDS must be a whole number of at least 1, got {rest[6]!r}")
         if len(f) == 4:
