@@ -124,3 +124,11 @@ def test_load_model_shows_the_usage_it_is_given(tmp_path):
     with pytest.raises(SystemExit) as e:
         P.load_model([str(tmp_path / "none.pkl")], "usage: other")
     assert str(e.value).endswith("usage: other")
+
+
+def test_load_model_asks_to_unpack_an_xz_file(tmp_path):
+    f = tmp_path / "m.pkl.xz"
+    f.write_bytes(b"\xfd7zXZ")
+    with pytest.raises(SystemExit) as e:
+        P.load_model([str(f)])
+    assert "xz -dk" in str(e.value)

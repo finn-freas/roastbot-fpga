@@ -171,6 +171,8 @@ def load_model(argv, usage=USAGE):
     src = Path(argv[0])
     if not src.is_file():
         sys.exit(f"{src}: no such model file\n{usage}")
+    if src.suffix == ".xz":
+        sys.exit(f"{src} is compressed; unpack it first with: xz -dk {src}")
     try:
         p = pickle.loads(src.read_bytes())
     except (pickle.UnpicklingError, EOFError, AttributeError, ImportError, IndexError, ValueError) as e:
