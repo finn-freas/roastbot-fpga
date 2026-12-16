@@ -133,6 +133,21 @@ def main():
         ap.error("items needs --out")
     if a.cmd == "build" and not a.dst:
         ap.error("build needs --dst")
+    for flag, value in (("--turns", a.turns), ("--max-words", a.max_words), ("--repeat", a.repeat),
+                        ("--shuffles", a.shuffles)):
+        if value < 1:
+            ap.error(f"{flag} must be 1 or more, got {value}")
+    if not 0 <= a.copy <= 1:
+        ap.error(f"--copy must be between 0 and 1, got {a.copy}")
+    if a.cmd == "build":
+        try:
+            [int(i) for i in a.drop.split(",") if i]
+        except ValueError:
+            ap.error(f"--drop must be item ids separated by commas, got {a.drop!r}")
+        try:
+            re.compile(a.block_ok)
+        except re.error as e:
+            ap.error(f"--block-ok is not a valid regex: {e}")
     items(a) if a.cmd == "items" else build(a)
 
 

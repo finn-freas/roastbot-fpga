@@ -226,3 +226,17 @@ def test_main_requires_the_output_option_of_the_command(monkeypatch, capsys, arg
         add_regen.main()
     assert e.value.code == 2
     assert flag in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("extra, flag", [
+    (["--turns", "0"], "--turns"), (["--max-words", "0"], "--max-words"), (["--repeat", "0"], "--repeat"),
+    (["--shuffles", "0"], "--shuffles"), (["--copy", "1.5"], "--copy"), (["--drop", "1,x"], "--drop"),
+    (["--block-ok", "("], "--block-ok")])
+def test_main_rejects_bad_option_values_before_running(monkeypatch, capsys, extra, flag):
+    monkeypatch.setattr(add_regen, "items", lambda a: pytest.fail("ran"))
+    monkeypatch.setattr(add_regen, "build", lambda a: pytest.fail("ran"))
+    monkeypatch.setattr(sys, "argv", ["add_regen.py", "build", "--dst", "d", "--items", "i.json", *extra])
+    with pytest.raises(SystemExit) as e:
+        add_regen.main()
+    assert e.value.code == 2
+    assert flag in capsys.readouterr().err
