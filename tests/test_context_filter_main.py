@@ -120,7 +120,7 @@ def test_main_reports_a_missing_scorer(env, monkeypatch):
 
 
 @pytest.mark.parametrize("args", [("--drop", "1.5"), ("--drop", "-0.1"), ("--copy", "2"), ("--target-drop", "1.1"),
-                                  ("--shuffles", "0")])
+                                  ("--shuffles", "0"), ("--cap", "0"), ("--max-words", "0")])
 def test_main_rejects_out_of_range_numbers_before_loading_anything(env, monkeypatch, capsys, args):
     def fail(*a, **k):
         raise AssertionError("loaded before checking the arguments")

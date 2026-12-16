@@ -254,8 +254,9 @@ def main():
     for flag, value in (("--drop", a.drop), ("--copy", a.copy), ("--target-drop", a.target_drop)):
         if not 0 <= value <= 1:
             ap.error(f"{flag} must be between 0 and 1, got {value}")
-    if a.shuffles < 1:
-        ap.error("--shuffles must be 1 or more")
+    for flag, value in (("--shuffles", a.shuffles), ("--cap", a.cap), ("--max-words", a.max_words)):
+        if value < 1:
+            ap.error(f"{flag} must be 1 or more, got {value}")
     src, dst = ROOT / "data" / "people" / a.src, ROOT / "data" / "people" / a.dst
     if dst.exists():
         sys.exit(f"{dst} exists: pick a new name")
