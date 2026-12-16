@@ -34,6 +34,8 @@ def test_numbers_and_options(tree):
 @pytest.mark.parametrize("argv, text", [
     (["abc"], "SHARE must be a number"),
     (["0.4", "abc"], "SPREAD must be a number"),
+    (["0.4", "nan"], "SPREAD must be a finite number"),
+    (["0.4", "inf"], "SPREAD must be a finite number"),
     (["1"], "below 1"),
     (["-0.1"], "below 1"),
     (["foo=1"], "unknown option"),

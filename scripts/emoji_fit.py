@@ -115,6 +115,8 @@ def parse_args(argv):
     spread = vals[1] if len(vals) > 1 else 1.0
     if not 0 <= share < 1:
         sys.exit("SHARE must be at least 0 and below 1")
+    if not math.isfinite(spread):
+        sys.exit("SPREAD must be a finite number")
     srcs = [x for x in opt.get("src", "rb,rb_arg").split(",") if x]
     if not srcs:
         sys.exit("src needs at least one name")
