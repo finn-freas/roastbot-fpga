@@ -23,6 +23,8 @@ def parse_args(argv):
     key = argv[2] if len(argv) > 2 else src.name.split("_")[0]
     if not src.is_file():
         sys.exit(f"{src} not found")
+    if src.suffix == ".xz":
+        sys.exit(f"{src} is compressed; unpack it first with: xz -dk {src}")
     if out.resolve() == src.parent.resolve():
         sys.exit("write the new model somewhere else than the directory of the source model")
     train = ROOT / "data" / "people" / key / "train.jsonl"

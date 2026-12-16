@@ -92,3 +92,11 @@ def test_help_prints_usage_and_exits_zero(flag, capsys):
         kv8_add.parse_args([flag])
     assert e.value.code == 0
     assert "usage" in capsys.readouterr().out
+
+
+def test_xz_source_asks_to_unpack_it(tmp_path):
+    src = tmp_path / "pr_board.pkl.xz"
+    src.write_bytes(b"")
+    with pytest.raises(SystemExit) as e:
+        kv8_add.parse_args([str(src), str(tmp_path / "out")])
+    assert "xz -dk" in str(e.value)
