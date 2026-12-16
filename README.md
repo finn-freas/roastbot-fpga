@@ -81,6 +81,12 @@ python scripts/board_check.py [model] [--best] [--argue]   # compare board repli
 python scripts/sdram_diag.py [rounds [words]]    # SDRAM read/write test (default 20 rounds, 65536 words)
 ```
 
+```bash
+python scripts/convo_test.py [model] [norepeat] [repeat=X] [emoji=X]   # replay six scripted chats on the CPU
+```
+
+`convo_test.py` prints the replies for a fixed set of short conversations, with the estimated time each would take on the board. `norepeat` turns the repetition penalty off, and `repeat=` and `emoji=` set the penalty for repeated text and repeated emoji.
+
 The repo holds the model as `models/pr_board.pkl.xz`. The first chat unpacks it to `models/pr_board.pkl`, which the commands above read, and `xz -dk models/pr_board.pkl.xz` does the same without starting a chat.
 
 `chat.py --board` uploads the model itself when the board does not hold it. `FB_MODELS` points the chat tools at another models directory.
