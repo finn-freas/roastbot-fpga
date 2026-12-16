@@ -132,3 +132,19 @@ def test_main_rejects_out_of_range_numbers_before_loading_anything(env, monkeypa
     assert e.value.code == 2
     assert args[0] in capsys.readouterr().err
     assert not (env / "data" / "people" / "out").exists()
+
+
+def test_main_reports_a_split_without_bot_lines(env, monkeypatch):
+    src = env / "data" / "people" / "src"
+    quiet = [[[0, "hi there"], [0, "anyone home"]]]
+    (src / "val.jsonl").write_text("".join(json.dumps({"turns": c}) + "\n" for c in quiet))
+    (src / "kd_val.pkl").write_bytes(pickle.dumps({"K": 1, "rows": kd_rows(quiet)}))
+    monkeypatch.setattr(cf, "score", lambda net, seq, tok, convs: [[None] * len(c) if len(c) == 2 and c[1][0] == 0 else r
+                                                                   for c, r in zip(convs, SCORES + [[]] * 3)])
+    run(monkeypatch, "--dst", "out", "--drop", "0.2")
+    out = env / "data" / "people" / "out"
+    report = json.loads((out / "filter_report.json").read_text())
+    assert report["val"]["bot_lines"] == 0
+    assert report["val"]["first_replies_trained"] == "0/0"
+    assert report["val"]["mean_bot_words_all"] == 0.0
+    assert (out / "val.jsonl").is_file()

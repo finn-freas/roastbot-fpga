@@ -23,6 +23,11 @@ def words(s):
     return re.findall(r"[a-z'’]+", s.lower())
 
 
+def mean_words(convs, speaker):
+    n = [len(words(t)) for c in convs for s, t in c if s == speaker]
+    return float(np.mean(n)) if n else 0.0
+
+
 def load_scorer(path):
     ck = torch.load(path, map_location="cuda")
     net = Net(dict(ck["config"], dropout=0.0)).cuda()
@@ -312,10 +317,8 @@ def main():
             nb = sum(s == 1 for c in convs for s, _ in c)
             rep[split] = {"conversations": len(convs), "bot_lines": nb, "bot_lines_trained": nb - len(bad),
                           "masked_reasons": reasons,
-                          "mean_bot_words_trained": float(np.mean([len(words(t)) for c in new for s, t in c
-                                                                   if s == 1])),
-                          "mean_bot_words_all": float(np.mean([len(words(t)) for c in convs for s, t in c
-                                                               if s == 1]))}
+                          "mean_bot_words_trained": mean_words(new, 1),
+                          "mean_bot_words_all": mean_words(convs, 1)}
             first, later = [0, 0], [0, 0]
             mom = [0, 0]
             for c in new:
@@ -329,8 +332,9 @@ def main():
                         if MOM_RX.search(t.lower()):
                             mom[0] += 1
                             mom[1] += s == 1
-            rep[split].update({"first_replies_trained": f"{first[1]}/{first[0]} ({first[1] / first[0]:.0%})",
-                               "later_lines_trained": f"{later[1]}/{later[0]} ({later[1] / later[0]:.0%})",
+            share = lambda b: f"{b[1]}/{b[0]} ({b[1] / b[0]:.0%})" if b[0] else f"{b[1]}/{b[0]}"
+            rep[split].update({"first_replies_trained": share(first),
+                               "later_lines_trained": share(later),
                                "mom_lines_trained": f"{mom[1]}/{mom[0]}"})
             if split == "train":
                 r = random.Random(1)
