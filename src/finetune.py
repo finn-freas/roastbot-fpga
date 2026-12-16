@@ -140,6 +140,42 @@ def int_check(p, net, sess, max_tokens=1500):
     return {"tokens": n, "nll_int": nll_i / n, "nll_float": nll_f / n, "top1_agree": agree / n}
 
 
+def check_options(a, ap):
+    for name in ("steps", "batch", "eval_every", "patience"):
+        if getattr(a, name) < 1:
+            ap.error(f"--{name.replace('_', '-')} must be at least 1")
+    if a.start_step < 0 or a.start_step > a.steps:
+        ap.error("--start-step must be between 0 and --steps")
+    if not a.lr > 0:
+        ap.error("--lr must be above 0")
+    if not 0 <= a.dropout < 1:
+        ap.error("--dropout must be at least 0 and below 1")
+    for name in ("mix", "synth_frac", "boost_frac"):
+        if not 0 <= getattr(a, name) <= 1:
+            ap.error(f"--{name.replace('_', '-')} must be between 0 and 1")
+    if not Path(a.init).is_file():
+        ap.error(f"--init {a.init} not found")
+    d = Path(a.data) if a.data else ROOT / "data" / "people" / a.person
+    for f in ("train.jsonl", "val.jsonl"):
+        if not (d / f).is_file():
+            ap.error(f"{d / f} not found")
+    if a.synth and not Path(a.synth).is_file():
+        ap.error(f"--synth {a.synth} not found")
+    if a.kd and not (d / "kd_train.pkl").is_file():
+        ap.error(f"{d / 'kd_train.pkl'} not found; --kd needs it")
+    if a.boost:
+        try:
+            re.compile(a.boost)
+        except re.error as e:
+            ap.error(f"--boost is not a valid regex: {e}")
+    try:
+        {int(s) for s in a.save_at.split(",") if s}
+    except ValueError:
+        ap.error("--save-at must be comma-separated step numbers")
+    if round(a.batch * a.mix) + round(a.batch * a.synth_frac) * bool(a.synth) + round(a.batch * a.boost_frac) * bool(a.boost) >= a.batch:
+        ap.error("--mix, --synth-frac and --boost-frac leave no rows of the person's own data in a batch")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("person")
@@ -169,6 +205,7 @@ def main():
                     help="steps (comma-separated) at which the current weights are also exported, as the end of the "
                          "run is (QAT weights, integer board model, int check), to <--out>_<step//1000>k")
     a = ap.parse_args()
+    check_options(a, ap)
     save_at = {int(s) for s in a.save_at.split(",") if s}
     torch.manual_seed(a.seed)
     out = Path(a.out)
