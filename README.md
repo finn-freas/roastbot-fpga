@@ -77,11 +77,12 @@ A bad value prints a message and leaves the setting as it was.
 python src/link.py ping                          # print the link version and SDRAM status
 python src/pack.py models/pr_board.pkl           # write models/pr_board.sdram.bin
 python src/link.py load models/pr_board.pkl      # upload that image and verify its checksum
+python src/engine.py models/pr_board.pkl [tokens]   # run the Python model of the engine and compare its logits with board.py
 python scripts/board_check.py [model] [--best] [--argue]   # compare board replies with the CPU
 python scripts/sdram_diag.py [rounds [words]]    # SDRAM read/write test (default 20 rounds, 65536 words)
 ```
 
-`board_check.py` takes the model name, which is `pr` for `models/pr_board.pkl` and the default. `--best` compares the multi-candidate reply path and `--argue` uses a set of confrontational prompts instead of the neutral ones. `sdram_diag.py` takes a number of rounds (0 or more) and a word count from 4096 up to 131072.
+`engine.py` packs the model, runs random tokens (48 by default, at most the model's context length) through the bit-exact model of the FPGA engine and through `board.py`, prints on how many tokens the logits match, and estimates the time per token on the board. It needs no board. `board_check.py` takes the model name, which is `pr` for `models/pr_board.pkl` and the default. `--best` compares the multi-candidate reply path and `--argue` uses a set of confrontational prompts instead of the neutral ones. `sdram_diag.py` takes a number of rounds (0 or more) and a word count from 4096 up to 131072.
 
 ```bash
 python scripts/convo_test.py [model] [norepeat] [repeat=X] [emoji=X]   # replay six scripted chats on the CPU
