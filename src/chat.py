@@ -17,6 +17,19 @@ ROOT = Path(__file__).resolve().parent.parent
 HELP = ("/reset, /temp 0.6 or /temp auto, /cut 4, /seed 7 or /seed random, /emoji 0.5 (0.5 = the usual amount, higher = more), "
         "/best 6 or /best auto (candidates per reply, 1 = off), /info, /quit")
 MODELS = Path(os.environ.get("FB_MODELS", ROOT / "models"))
+
+
+def env_number(name, default, cast=float):
+    text = os.environ.get(name, default)
+    try:
+        value = cast(text)
+    except ValueError:
+        sys.exit(f"{name} must be a {'whole number' if cast is int else 'number'}, got {text!r}")
+    if not math.isfinite(value):
+        sys.exit(f"{name} must be finite, got {text!r}")
+    return value
+
+
 MAX_REPLY = 80
 BEST_N = 6
 BEST_BUDGET = 80
@@ -157,7 +170,7 @@ class Person:
         scale = emoji_scale(emoji)
         if not self.emoji_rate or scale == 0:
             return self.emoji_corr * scale
-        quota = float(os.environ.get("FB_EMOJI_QUOTA", "0.50")) * emoji / 0.5
+        quota = env_number("FB_EMOJI_QUOTA", "0.50") * emoji / 0.5
         target = min(0.9, max(self.emoji_rate * scale, 1.25 * quota))
         need = (target * (self.bot_msgs + EMOJI_HORIZON) - self.bot_emoji) / EMOJI_HORIZON
         if need <= 0:
@@ -312,7 +325,7 @@ def loops(toks):
 MOM = re.compile(r"\b(your|ur|yo|you're|you’re) (mom|mama|momma|moms)\b")
 MOM_GAP = 6
 MOM_START = {"pr": [" ur mom", " your mom", " i had your mom"]}
-MOM_SLACK = float(os.environ.get("FB_MOM_SLACK", "0" if os.environ.get("FB_PICK", "v2") == "off" else "-200"))
+MOM_SLACK = env_number("FB_MOM_SLACK", "0" if os.environ.get("FB_PICK", "v2") == "off" else "-200")
 AGGRO = re.compile(r"\b(fuck|f\*ck|fk|stfu|shut (up|it)|hate|stupid|dumb|trash|suck|ugly|annoying|bitch|loser|idiot|"
                    r"cringe|mid|lame|weak|garbage|go away|stop talking|screw|unplug|fry|beat you|not funny|"
                    r"(just|only|a|little|lil|dumb|stupid) (a )?bot|toaster|calculator|ratio|my mom|my mama|my moms|"
@@ -498,11 +511,11 @@ def reply_best(person, tok, text, temp, cut, rng=None, emoji=None, n_best=BEST_N
         mw = set(re.findall(r"[a-z'’]+", text.lower()))
         ok_c = [c for c in means if len([w for w in re.findall(r"[a-z'’]+", vtext[c].lower())
                                           if len(w) >= 3 and w not in mw]) >= 2] or list(means)
-        nrep = int(os.environ.get("FB_NO_REPEAT", "3"))
+        nrep = env_number("FB_NO_REPEAT", "3", int)
         if nrep:
             recent = {picker_v2.key5(t) for t in [t for sp, t in person.v2_ctx[:-1] if sp == 1][-nrep:]}
             ok_c = [c for c in ok_c if picker_v2.key5(vtext[c]) not in recent] or ok_c
-        equota = min(0.9, float(os.environ.get("FB_EMOJI_QUOTA", "0.50")) * emoji / 0.5)
+        equota = min(0.9, env_number("FB_EMOJI_QUOTA", "0.50") * emoji / 0.5)
         ok_c = [c for c in ok_c if not picker_v2.EMOJI.search(vtext[c]) or picker_v2.emoji_ok(vtext[c])] or ok_c
         eok = [c for c in ok_c if picker_v2.emoji_ok(vtext[c])]
         if eok and person.bot_emoji < equota * (person.bot_msgs + 1):
@@ -776,8 +789,16 @@ def board_reply(person, tok, text, temp, cut, emoji=0.5):
     return [tok.decode(m).strip() for m in msgs], n, 0.0
 
 
+def check_env():
+    for name, default in (("FB_EMOJI_QUOTA", "0.50"), ("FB_IDIOT_PEN", "0.5"), ("FB_EMOJI_BONUS", "0.35")):
+        env_number(name, default)
+    if env_number("FB_NO_REPEAT", "3", int) < 0:
+        sys.exit(f"FB_NO_REPEAT must be 0 or more, got {os.environ['FB_NO_REPEAT']!r}")
+
+
 def main():
     check_options(sys.argv)
+    check_env()
     seed = startup_seed(sys.argv)
     tok = T.load_chat()
     keys = [k for k in ["pr"] if board_file(MODELS, k).exists()]

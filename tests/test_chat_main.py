@@ -146,3 +146,28 @@ def test_bad_seed_exits_before_loading_the_model_or_opening_the_board(monkeypatc
     with pytest.raises(SystemExit) as e:
         C.main()
     assert "--seed" in str(e.value)
+
+
+@pytest.mark.parametrize("name, value", [("FB_NO_REPEAT", "x"), ("FB_NO_REPEAT", "-1"), ("FB_NO_REPEAT", "1.5"),
+                                         ("FB_EMOJI_QUOTA", "abc"), ("FB_EMOJI_QUOTA", "nan"),
+                                         ("FB_IDIOT_PEN", "inf"), ("FB_EMOJI_BONUS", "")])
+def test_bad_tuning_variable_exits_before_loading_the_model(monkeypatch, name, value):
+    def fail(*args):
+        raise AssertionError("opened too early")
+
+    monkeypatch.setattr(T, "load_chat", fail)
+    monkeypatch.setenv(name, value)
+    monkeypatch.setattr(sys, "argv", ["chat.py"])
+    with pytest.raises(SystemExit) as e:
+        C.main()
+    assert name in str(e.value)
+
+
+def test_tuning_variables_keep_their_defaults_and_accept_numbers(monkeypatch):
+    monkeypatch.delenv("FB_NO_REPEAT", raising=False)
+    assert C.env_number("FB_NO_REPEAT", "3", int) == 3
+    monkeypatch.setenv("FB_NO_REPEAT", "0")
+    assert C.env_number("FB_NO_REPEAT", "3", int) == 0
+    monkeypatch.setenv("FB_EMOJI_QUOTA", "0.25")
+    assert C.env_number("FB_EMOJI_QUOTA", "0.50") == 0.25
+    C.check_env()
