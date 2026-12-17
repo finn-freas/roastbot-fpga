@@ -89,6 +89,18 @@ python scripts/convo_test.py [model] [norepeat] [repeat=X] [emoji=X]   # replay 
 
 `convo_test.py` prints the replies for a fixed set of short conversations, with the estimated time each would take on the board. `norepeat` turns the repetition penalty off, and `repeat=` and `emoji=` set the penalty for repeated text and repeated emoji.
 
+Some data scripts need no model. `strip_openers.py`, `copy_check.py` and `mom_cap.py` read and write folders under `data/people/` that hold `train.jsonl` and `val.jsonl`; `unigram.py` and `emoji_slots.py` use the tokenizer files in `data/tok/`:
+
+```bash
+python scripts/strip_openers.py --src NAME --dst NEW [--max-q 4] [--min-rest 3]   # cut a short leading question from bot lines, into a new folder
+python scripts/copy_check.py NAME[,NAME...] [drop]   # count bot lines that copy a data/style example; `drop` cuts the chats after the first one
+python scripts/mom_cap.py [CAP]                      # keep at most CAP chats per example line in rb_mom (default 25)
+python scripts/unigram.py [output_dir]               # write generic_unigram.npy from the tokenized validation set
+python scripts/emoji_slots.py                        # write the emoji slot list to the tokenizer folder
+```
+
+`strip_openers.py` refuses to write into a `NEW` folder that already exists. `mom_cap.py` and `copy_check.py ... drop` rewrite the files in place. Each of these scripts prints its usage with `-h`.
+
 The repo holds the model as `models/pr_board.pkl.xz`. The first chat unpacks it to `models/pr_board.pkl`, which the commands above read, and `xz -dk models/pr_board.pkl.xz` does the same without starting a chat.
 
 `chat.py --board` uploads the model itself when the board does not hold it. `FB_MODELS` points the chat tools at another models directory.
