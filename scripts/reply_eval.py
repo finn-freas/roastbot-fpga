@@ -163,6 +163,18 @@ USAGE = ("usage: reply_eval.py gen NAME N_BEST BUDGET [ALPHA [TEMP [CUT [ROUNDS]
          "       reply_eval.py reference")
 
 
+def check_run(name):
+    path = OUT / f"{name}.json"
+    if not path.is_file():
+        raise SystemExit(f"{path} not found; run gen {name} first")
+    try:
+        chats = json.loads(path.read_text())
+    except ValueError as e:
+        raise SystemExit(f"{path} is not valid JSON: {e}")
+    if not isinstance(chats, list) or not any(isinstance(c, list) and c for c in chats):
+        raise SystemExit(f"{path} holds no replies; run gen {name} again")
+
+
 def parse_args(argv):
     if any(a in ("-h", "--help") for a in argv):
         print(USAGE)
@@ -199,8 +211,7 @@ def parse_args(argv):
         if not rest or (cmd == "compare" and len(rest) < 2):
             raise SystemExit(USAGE)
         for name in rest:
-            if not (OUT / f"{name}.json").is_file():
-                raise SystemExit(f"{OUT / (name + '.json')} not found; run gen {name} first")
+            check_run(name)
         return cmd, (rest[0], rest[1:]) if cmd == "compare" else (rest,)
     raise SystemExit(USAGE)
 

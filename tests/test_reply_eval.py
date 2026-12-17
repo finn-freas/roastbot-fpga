@@ -12,7 +12,7 @@ from scripts import reply_eval as re_
 def out(tmp_path, monkeypatch):
     monkeypatch.setattr(re_, "OUT", tmp_path)
     for n in ("a", "b"):
-        (tmp_path / f"{n}.json").write_text("[]")
+        (tmp_path / f"{n}.json").write_text('[[["hi", "hey", 0]]]')
     return tmp_path
 
 
@@ -50,6 +50,16 @@ def test_sense_judge_compare_take_existing_runs(out):
     assert re_.parse_args(["judge", "a"]) == ("judge", (["a"],))
     assert re_.parse_args(["compare", "a", "b"]) == ("compare", ("a", ["b"]))
     assert re_.parse_args(["reference"]) == ("reference", ())
+
+
+@pytest.mark.parametrize("text,msg", [("[]", "holds no replies"), ("[[]]", "holds no replies"),
+                                      ("{}", "holds no replies"), ("[[[", "not valid JSON")])
+def test_unusable_run_is_reported_before_loading_a_model(out, text, msg):
+    (out / "bad.json").write_text(text)
+    with pytest.raises(SystemExit) as e:
+        re_.parse_args(["sense", "bad"])
+    assert msg in str(e.value)
+    assert "bad.json" in str(e.value)
 
 
 def test_missing_run_is_named(out):
