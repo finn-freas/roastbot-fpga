@@ -44,6 +44,8 @@ def test_numbers_and_options(tree):
     (["src=missing"], "not found"),
     (["dst=a/b"], "plain directory name"),
     (["dst="], "plain directory name"),
+    (["dst=rb"], "would be overwritten"),
+    (["src=x,rb", "dst=x"], "would be overwritten"),
 ])
 def test_bad_arguments(tree, argv, text):
     with pytest.raises(SystemExit) as e:

@@ -128,6 +128,8 @@ def parse_args(argv):
     dst = opt.get("dst", "rb3")
     if not dst or "/" in dst or dst in (".", ".."):
         sys.exit(f"dst must be a plain directory name, got {dst!r}")
+    if dst in srcs:
+        sys.exit(f"dst {dst!r} is also a source and would be overwritten; pick another dst")
     return share, spread, srcs, ROOT / "data" / "people" / dst
 
 
