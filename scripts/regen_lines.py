@@ -60,7 +60,7 @@ def main():
         opt[k] = v
     if opt.get("gpu", "1") not in ("0", "1"):
         sys.exit(f"gpu must be 0 or 1, got {opt['gpu']!r}")
-    if not opt.get("par", "8").isdigit() or int(opt.get("par", "8")) < 1:
+    if not opt.get("par", "8").isascii() or not opt.get("par", "8").isdigit() or int(opt.get("par", "8")) < 1:
         sys.exit(f"par must be a positive integer, got {opt['par']!r}")
     try:
         items = json.load(open(sys.argv[1]))

@@ -102,6 +102,7 @@ def test_main_writes_new_field_for_every_item(requests, tmp_path, monkeypatch):
     (["in.json", "out.json", "gpu=2"], "gpu must be"),
     (["in.json", "out.json", "par=0"], "par must be"),
     (["in.json", "out.json", "par=x"], "par must be"),
+    (["in.json", "out.json", "par=\u00b2"], "par must be"),
 ])
 def test_main_rejects_bad_arguments(args, text, monkeypatch):
     monkeypatch.setattr(sys, "argv", ["regen_lines.py", *args])
