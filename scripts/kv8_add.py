@@ -33,9 +33,19 @@ def parse_args(argv):
     return src, out, key
 
 
+def load_source(src):
+    try:
+        p = pickle.loads(src.read_bytes())
+    except (pickle.UnpicklingError, EOFError, AttributeError, ImportError, IndexError, ValueError) as e:
+        sys.exit(f"{src}: not a model pickle: {e}")
+    if not isinstance(p, dict) or "cfg" not in p:
+        sys.exit(f"{src}: not a model pickle (no 'cfg' entry)")
+    return p
+
+
 def main():
     src, out, key = parse_args(sys.argv[1:])
-    p = pickle.loads(src.read_bytes())
+    p = load_source(src)
     tr = encode_sessions(T.load_chat(), ROOT / "data" / "people" / key / "train.jsonl")
     B.kv8_calibrate(p, [i for i, _ in tr[:48]])
     print(f"{p['cfg'].n_layers} layers, kv8 shifts {p['kv8']}")

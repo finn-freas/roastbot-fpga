@@ -100,3 +100,22 @@ def test_xz_source_asks_to_unpack_it(tmp_path):
     with pytest.raises(SystemExit) as e:
         kv8_add.parse_args([str(src), str(tmp_path / "out")])
     assert "xz -dk" in str(e.value)
+
+
+@pytest.mark.parametrize("data,msg", [(b"", "not a model pickle"), (b"not a pickle", "not a model pickle"),
+                                      (b"\x80\x04N.", "no 'cfg' entry")])
+def test_unreadable_source_is_reported_instead_of_a_traceback(tmp_path, data, msg):
+    src = tmp_path / "zz_board.pkl"
+    src.write_bytes(data)
+    with pytest.raises(SystemExit) as e:
+        kv8_add.load_source(src)
+    assert msg in str(e.value)
+    assert "zz_board.pkl" in str(e.value)
+
+
+def test_readable_source_is_returned(tmp_path):
+    import pickle
+
+    src = tmp_path / "zz_board.pkl"
+    src.write_bytes(pickle.dumps({"cfg": 1}))
+    assert kv8_add.load_source(src) == {"cfg": 1}
