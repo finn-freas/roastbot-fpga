@@ -81,6 +81,8 @@ python scripts/board_check.py [model] [--best] [--argue]   # compare board repli
 python scripts/sdram_diag.py [rounds [words]]    # SDRAM read/write test (default 20 rounds, 65536 words)
 ```
 
+`board_check.py` takes the model name, which is `pr` for `models/pr_board.pkl` and the default. `--best` compares the multi-candidate reply path and `--argue` uses a set of confrontational prompts instead of the neutral ones. `sdram_diag.py` takes a number of rounds (0 or more) and a word count from 4096 up to 131072.
+
 ```bash
 python scripts/convo_test.py [model] [norepeat] [repeat=X] [emoji=X]   # replay six scripted chats on the CPU
 ```
