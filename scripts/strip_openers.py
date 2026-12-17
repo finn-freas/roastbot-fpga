@@ -39,10 +39,17 @@ def main():
     for split in ("train", "val"):
         if not (src / f"{split}.jsonl").is_file():
             sys.exit(f"{src / f'{split}.jsonl'} not found; --src must name a folder under data/people")
+    loaded = {}
+    for split in ("train", "val"):
+        f = src / f"{split}.jsonl"
+        try:
+            loaded[split] = [json.loads(line)["turns"] for line in open(f) if line.strip()]
+        except (ValueError, KeyError, TypeError) as e:
+            sys.exit(f"{f} is not a conversation file: {e!r}")
     dst.mkdir(parents=True)
     rep = {}
     for split in ("train", "val"):
-        convs = [json.loads(line)["turns"] for line in open(src / f"{split}.jsonl")]
+        convs = loaded[split]
         changed, n, ex = [], 0, []
         for c in convs:
             ch = False

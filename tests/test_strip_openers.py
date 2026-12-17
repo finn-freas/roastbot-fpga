@@ -93,3 +93,12 @@ def test_main_rejects_out_of_range_options_before_creating_anything(root, monkey
         strip_openers.main()
     assert message in str(e.value)
     assert not (root / "data" / "people" / "b").exists()
+
+
+def test_main_reports_a_bad_split_without_creating_the_destination(root, monkeypatch):
+    (root / "data" / "people" / "a" / "val.jsonl").write_text("not json\n")
+    monkeypatch.setattr(sys, "argv", ["strip_openers", "--src", "a", "--dst", "b"])
+    with pytest.raises(SystemExit) as e:
+        strip_openers.main()
+    assert "val.jsonl is not a conversation file" in str(e.value)
+    assert not (root / "data" / "people" / "b").exists()
