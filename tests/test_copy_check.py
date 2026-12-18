@@ -88,3 +88,23 @@ def test_style_file_must_be_a_list_of_strings(root, body):
     with pytest.raises(SystemExit) as e:
         copy_check.parse_args(["a"])
     assert "list of strings" in str(e.value)
+
+
+def test_bad_conversation_file_is_reported_before_anything_is_rewritten(root, monkeypatch):
+    convs = [[[0, "hey"], [1, "One two three four five!"], [0, "x"], [1, "y"]]]
+    d = people(root, "a", convs)
+    before = (d / "train.jsonl").read_text()
+    (d / "val.jsonl").write_text("not json\n")
+    monkeypatch.setattr(sys, "argv", ["copy_check.py", "a", "drop"])
+    with pytest.raises(SystemExit) as e:
+        copy_check.main()
+    assert "val.jsonl is not a conversation file" in str(e.value)
+    assert (d / "train.jsonl").read_text() == before
+
+
+def test_blank_lines_in_a_split_are_ignored(root, monkeypatch, capsys):
+    d = people(root, "a", [[[0, "hi"], [1, "ok then"]]])
+    (d / "train.jsonl").write_text((d / "train.jsonl").read_text() + "\n")
+    monkeypatch.setattr(sys, "argv", ["copy_check.py", "a"])
+    copy_check.main()
+    assert "a train: 0 of 1 bot lines" in capsys.readouterr().out

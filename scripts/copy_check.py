@@ -34,6 +34,13 @@ def parse_args(argv):
     return sources, len(argv) == 2, style_file
 
 
+def load_split(f):
+    try:
+        return [json.loads(line)["turns"] for line in open(f) if line.strip()]
+    except (ValueError, KeyError, TypeError) as e:
+        sys.exit(f"{f} is not a conversation file: {e!r}")
+
+
 def main():
     sources, drop, style_file = parse_args(sys.argv[1:])
     style = {norm(x) for x in json.loads(style_file.read_text())}
@@ -43,10 +50,15 @@ def main():
         n = norm(t)
         return any(s in n for s in style) if len(n.split()) >= 4 else False
 
+    loaded = {
+        (src, split): load_split(ROOT / "data" / "people" / src / f"{split}.jsonl")
+        for src in sources
+        for split in ("train", "val")
+    }
     for src in sources:
         for split in ("train", "val"):
             f = ROOT / "data" / "people" / src / f"{split}.jsonl"
-            convs = [json.loads(line)["turns"] for line in open(f)]
+            convs = loaded[(src, split)]
             hits = [(i, j) for i, c in enumerate(convs) for j, (k, t) in enumerate(c) if k == 1 and copied(t)]
             b = sum(k == 1 for c in convs for k, _ in c)
             print(f"{src} {split}: {len(hits)} of {b} bot lines copy a style example, in "
