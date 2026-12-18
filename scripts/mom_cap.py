@@ -35,15 +35,23 @@ def parse_args(argv):
     return cap, d
 
 
+def load_split(f):
+    try:
+        return [json.loads(line)["turns"] for line in open(f) if line.strip()]
+    except (ValueError, KeyError, TypeError) as e:
+        sys.exit(f"{f} is not a conversation file: {e!r}")
+
+
 def main(argv):
     cap, d = parse_args(argv)
+    loaded = {split: load_split(d / f"{split}.jsonl") for split in ("val", "train")}
     from gen_dialogs import MOM_RE, MOMS
 
     ex = [norm(m) for m in MOMS]
     r = random.Random(4)
     seen = Counter()
     for split in ("val", "train"):
-        convs = [json.loads(line)["turns"] for line in open(d / f"{split}.jsonl")]
+        convs = loaded[split]
         r.shuffle(convs)
         out = []
         for c in convs:

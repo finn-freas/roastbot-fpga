@@ -93,3 +93,13 @@ def test_help_prints_usage_and_exits_zero(flag, capsys):
         mom_cap.parse_args([flag])
     assert e.value.code == 0
     assert "usage" in capsys.readouterr().out
+
+
+def test_bad_train_file_leaves_val_untouched(data):
+    write_split(data, "val", [[[0, "hey"], [1, "ok"]]])
+    before = (data / "val.jsonl").read_text()
+    (data / "train.jsonl").write_text("not json\n")
+    with pytest.raises(SystemExit) as e:
+        mom_cap.main([])
+    assert "train.jsonl is not a conversation file" in str(e.value)
+    assert (data / "val.jsonl").read_text() == before
