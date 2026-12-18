@@ -94,3 +94,12 @@ def test_help_prints_usage_and_exits_zero(capsys):
             mom_judge.parse_args([flag])
         assert e.value.code == 0
     assert capsys.readouterr().out.count("usage: mom_judge.py") == 2
+
+
+def test_bad_val_file_leaves_train_untouched(judge):
+    before = (judge / "train.jsonl").read_text()
+    (judge / "val.jsonl").write_text("not json\n")
+    with pytest.raises(SystemExit) as e:
+        mom_judge.main(["0.5"])
+    assert "val.jsonl is not a conversation file" in str(e.value)
+    assert (judge / "train.jsonl").read_text() == before

@@ -46,8 +46,16 @@ def parse_args(argv):
     return drop, d
 
 
+def load_split(f):
+    try:
+        return [json.loads(line)["turns"] for line in open(f) if line.strip()]
+    except (ValueError, KeyError, TypeError) as e:
+        sys.exit(f"{f} is not a conversation file: {e!r}")
+
+
 def main(argv):
     drop, d = parse_args(argv)
+    loaded = {split: load_split(d / f"{split}.jsonl") for split in ("train", "val")}
     import torch
 
     from chat import AGGRO
@@ -57,7 +65,7 @@ def main(argv):
     tok, net = q4(WRITER)
     yn = [tok.convert_tokens_to_ids(c) for c in "YN"]
     for split in ("train", "val"):
-        convs = [json.loads(line)["turns"] for line in open(d / f"{split}.jsonl")]
+        convs = loaded[split]
         spots = [(i, j) for i, c in enumerate(convs) for j, (k, t) in enumerate(c)
                  if k == 1 and j and MOM_RE.search(t.lower().replace("’", "'"))]
         py = []
