@@ -82,8 +82,16 @@ def parse_args(argv):
     return drop, names
 
 
+def load_partial(f):
+    try:
+        return [json.loads(line)["turns"] for line in open(f) if line.strip()]
+    except (ValueError, KeyError, TypeError) as e:
+        sys.exit(f"{f} is not a conversation file: {e!r}")
+
+
 def main(argv=None):
     drop, names = parse_args(sys.argv[1:] if argv is None else argv)
+    loaded = {n: load_partial(ROOT / "data" / "people" / n / "partial.jsonl") for n in names}
     from gen_dialogs import stock_lines
     from writer import WRITER, q4
 
@@ -93,8 +101,7 @@ def main(argv=None):
     for name in names:
         d = ROOT / "data" / "people" / name
         convs, seen = [], set()
-        for line in open(d / "partial.jsonl"):
-            c = json.loads(line)["turns"]
+        for c in loaded[name]:
             key = json.dumps(c)
             if stock_lines(c) <= 1 and key not in seen and any(k for k, _ in c):
                 seen.add(key)

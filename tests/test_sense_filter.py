@@ -145,3 +145,19 @@ def test_help_prints_usage_and_exits_zero(flag, capsys):
         sf.parse_args([flag])
     assert e.value.code == 0
     assert "usage" in capsys.readouterr().out
+
+
+def test_bad_partial_file_stops_before_any_source_is_rewritten(data, monkeypatch, capsys):
+    import json
+    import types
+
+    import writer
+
+    monkeypatch.setattr(writer, "q4", lambda name: pytest.fail("model loaded"))
+    good = data / "data" / "people" / "rb"
+    write_partial(good / "partial.jsonl", [conv("aaa")])
+    (data / "data" / "people" / "x" / "partial.jsonl").write_text("not json\n")
+    with pytest.raises(SystemExit) as e:
+        sf.main(["0.5", "src=rb,x"])
+    assert "x/partial.jsonl is not a conversation file" in str(e.value)
+    assert not (good / "train.jsonl").exists()
