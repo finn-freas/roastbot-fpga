@@ -19,12 +19,25 @@ def need(*paths):
             sys.exit(f"{p} not found")
 
 
+def load_json(f):
+    try:
+        return json.loads(Path(f).read_text())
+    except ValueError as e:
+        sys.exit(f"{f} is not valid JSON: {e}")
+
+
+def load_convs(f):
+    try:
+        return [json.loads(line)["turns"] for line in open(f) if line.strip()]
+    except (ValueError, KeyError, TypeError) as e:
+        sys.exit(f"{f} is not a conversation file: {e!r}")
+
+
 def items(a):
     src = ROOT / "data" / "people" / a.src
     need(src / "train.jsonl")
     out = []
-    for i, line in enumerate(open(src / "train.jsonl")):
-        c = json.loads(line)["turns"]
+    for i, c in enumerate(load_convs(src / "train.jsonl")):
         nb = 0
         for j, (s, t) in enumerate(c):
             if s in (1, 2):
@@ -47,10 +60,11 @@ def build(a):
     if not a.items:
         sys.exit("build needs --items")
     need(src / "filter_report.json", src / "train.jsonl", src / "val.jsonl", a.items)
-    rep_src = json.loads((src / "filter_report.json").read_text())
+    rep_src = load_json(src / "filter_report.json")
     thr = rep_src["threshold"] if a.min_score is None else a.min_score
     drop = {int(i) for i in a.drop.split(",") if i}
-    its = [x for x in json.loads(Path(a.items).read_text()) if x.get("new") and x.get("n") not in drop]
+    its = [x for x in load_json(a.items) if x.get("new") and x.get("n") not in drop]
+    tr = load_convs(src / "train.jsonl")
     block_ok = re.compile(a.block_ok, re.I) if a.block_ok else None
     tok = T.load_chat()
     net, seq = load_scorer(a.scorer)
@@ -84,7 +98,6 @@ def build(a):
             keep.append(c)
             openers[tuple(w[:2])] = openers.get(tuple(w[:2]), 0) + 1
     dst.mkdir(parents=True)
-    tr = [json.loads(line)["turns"] for line in open(src / "train.jsonl")]
     keep = keep * a.repeat
     allc = tr + keep
     (dst / "train.jsonl").write_text("".join(json.dumps({"turns": t}, ensure_ascii=False) + "\n" for t in allc))

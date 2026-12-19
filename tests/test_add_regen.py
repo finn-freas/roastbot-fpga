@@ -240,3 +240,30 @@ def test_main_rejects_bad_option_values_before_running(monkeypatch, capsys, extr
         add_regen.main()
     assert e.value.code == 2
     assert flag in capsys.readouterr().err
+
+
+def test_items_names_a_bad_train_file(tmp_path, monkeypatch):
+    write_src(tmp_path, monkeypatch, [[[0, "q"], [2, "a"]]])
+    f = tmp_path / "data" / "people" / "src" / "train.jsonl"
+    f.write_text("not json\n")
+    with pytest.raises(SystemExit) as e:
+        run_items(tmp_path)
+    assert "train.jsonl is not a conversation file" in str(e.value)
+
+
+def test_build_bad_train_file_stops_before_the_destination_is_created(tmp_path, monkeypatch):
+    setup_build(tmp_path, monkeypatch, [[1.0]])
+    (tmp_path / "data" / "people" / "src" / "train.jsonl").write_text('{"x": 1}\n')
+    with pytest.raises(SystemExit) as e:
+        add_regen.build(build_args(items=write_items(tmp_path, [(1, "you really cannot read a clock")])))
+    assert "train.jsonl is not a conversation file" in str(e.value)
+    assert not (tmp_path / "data" / "people" / "dst").exists()
+
+
+def test_build_names_a_bad_items_file(tmp_path, monkeypatch):
+    setup_build(tmp_path, monkeypatch, [[1.0]])
+    p = tmp_path / "items.json"
+    p.write_text("{oops")
+    with pytest.raises(SystemExit) as e:
+        add_regen.build(build_args(items=str(p)))
+    assert "items.json is not valid JSON" in str(e.value)
