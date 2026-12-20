@@ -184,3 +184,32 @@ def test_help_prints_usage_and_exits_zero(flag, capsys):
         ef.parse_args([flag])
     assert e.value.code == 0
     assert "usage" in capsys.readouterr().out
+
+
+def _people(tmp_path, monkeypatch, train, val):
+    import types
+
+    monkeypatch.setattr(ef, "ROOT", tmp_path)
+    monkeypatch.setitem(sys.modules, "writer", types.SimpleNamespace(WRITER="w", q4=lambda w: 1 / 0))
+    src = tmp_path / "data" / "people" / "rb"
+    src.mkdir(parents=True)
+    (src / "train.jsonl").write_text(train)
+    (src / "val.jsonl").write_text(val)
+    return tmp_path / "data" / "people" / "out"
+
+
+def test_main_reports_a_bad_source_file_before_creating_dst(tmp_path, monkeypatch):
+    good = json.dumps({"turns": [[0, "yo"], [1, "hi"]]}) + "\n"
+    dst = _people(tmp_path, monkeypatch, good, "{not json\n")
+    with pytest.raises(SystemExit) as e:
+        ef.main(["src=rb", "dst=out"])
+    assert "val.jsonl" in str(e.value)
+    assert not dst.exists()
+
+
+def test_main_reports_a_source_without_b_turns(tmp_path, monkeypatch):
+    dst = _people(tmp_path, monkeypatch, "", "")
+    with pytest.raises(SystemExit) as e:
+        ef.main(["src=rb", "dst=out"])
+    assert "no B turns" in str(e.value)
+    assert not dst.exists()

@@ -36,7 +36,13 @@ def unprompted_board(c):
 
 
 def load(src, r):
-    data = {s: [json.loads(line)["turns"] for line in open(src / f"{s}.jsonl")] for s in ("train", "val")}
+    data = {}
+    for s in ("train", "val"):
+        f = src / f"{s}.jsonl"
+        try:
+            data[s] = [json.loads(line)["turns"] for line in open(f) if line.strip()]
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            sys.exit(f"cannot read {f}: {e!r}")
     for s in data:
         n = len(data[s])
         data[s] = [c for c in data[s] if not any(k == 1 and FACE.search(t) for k, t in c)]
@@ -137,13 +143,15 @@ def main(argv=None):
     share, spread, srcs, dst = parse_args(sys.argv[1:] if argv is None else argv)
     from writer import WRITER, q4
 
-    dst.mkdir(exist_ok=True)
     r = random.Random(11)
     loaded = []
     model = lambda: loaded[0] if loaded else loaded.append(q4(WRITER)) or loaded[0]
+    datas = [load(ROOT / "data" / "people" / name, r) for name in srcs]
+    if not any(c for data in datas for s in data for c in data[s] for k, _ in c if k == 1):
+        sys.exit("the source conversations have no B turns to add emoji to")
+    dst.mkdir(exist_ok=True)
     parts = []
-    for name in srcs:
-        data = load(ROOT / "data" / "people" / name, r)
+    for name, data in zip(srcs, datas):
         spots, scores = score(data, dst / f"emoji_scores_{name}.json", model)
         parts.append((data, spots, scores))
     scores = [sc for _, _, s in parts for sc in s]
