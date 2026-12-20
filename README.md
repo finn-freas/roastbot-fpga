@@ -1,5 +1,4 @@
-roastbot-fpga – a roast chatbot on a $50 FPGA
-=============================================
+# roastbot-fpga – a roast chatbot on a $50 FPGA
 
 A chatbot that roasts you, running entirely on a $50 FPGA board (Sipeed Tang Nano 20K). It was originally built as a chatbot trained on one of my friend's texts, and I loved it so much I decided to make a new one dedicated to roasting you (yeah-my friend was good at that). The hardware is written to hold the whole model on the FPGA, so the board works on its own.
 
@@ -24,9 +23,7 @@ you> ur just a bot
 roast bot> so you lost to a tiny little piece of plastic and still can't get a joke? fuckin pathetic 😤
 ```
 
-
-Demo and Other Resources
-========================
+### Demo and Other Resources
 
 Try it yourself on my website (open the Roast Bot project and click "Talk to it"):
 - https://finnfreas.com/#projects
@@ -34,11 +31,9 @@ Try it yourself on my website (open the Roast Bot project and click "Talk to it"
 How the hardware and the model work:
 - [docs/how-it-works.md](docs/how-it-works.md)
 
+### Installation
 
-Installation
-============
-
-### TL;DR
+#### TL;DR
 
 The trained model and a tested bitstream are in the repo, so you don't need to train or build anything :)
 
@@ -49,15 +44,13 @@ openFPGALoader -b tangnano20k -f bitstream/roastbot.fs       # or write the bits
 ./chat.sh --board                                            # and chat with it on the board
 ```
 
-### Detailed instructions
+#### Detailed instructions
 
 `./chat.sh` runs the exact same integer math as the board, so you get the same replies without one. Every chat starts from seed 1, so the same messages always get the same replies. `./chat.sh --seed random` picks a new seed and prints it, so you can replay a chat later with `--seed <number>`.
 
 The repo holds the model as `models/pr_board.pkl.xz`. The first chat unpacks it to `models/pr_board.pkl`, and `xz -dk models/pr_board.pkl.xz` does the same without starting a chat. `chat.py --board` uploads the model itself when the board does not hold it. `FB_MODELS` points the chat tools at another models directory.
 
-
-Building from Source
-====================
+### Building from Source
 
 To build the bitstream yourself:
 
@@ -69,9 +62,7 @@ Not every placement seed places, so try a few (`SEED=6 scripts/build_board.sh`),
 
 To train your own model from scratch, run `scripts/train_roastbot.sh` (needs a GPU with 8 GB).
 
-
-Getting Started
-===============
+### Getting Started
 
 Lines that start with `/` are commands, not messages:
 
@@ -88,9 +79,7 @@ Lines that start with `/` are commands, not messages:
 
 A bad value prints a message and leaves the setting as it was.
 
-
-Talking to the Board
-====================
+### Talking to the Board
 
 `link.py`, `chat.py --board` and the board scripts open the Tang Nano 20K's second USB serial port at 1,000,000 baud. The port is the `/dev/serial/by-id/*SIPEED*if01*` device when one exists and `/dev/ttyUSB1` otherwise. If the port cannot be opened, the tools print the reason and exit.
 
@@ -111,9 +100,7 @@ python scripts/convo_test.py [model] [norepeat] [repeat=X] [emoji=X]   # replay 
 
 `convo_test.py` prints the replies for a fixed set of short conversations, with the estimated time each would take on the board. `norepeat` turns the repetition penalty off, and `repeat=` and `emoji=` set the penalty for repeated text and repeated emoji.
 
-
-Data Scripts
-============
+### Data Scripts
 
 Some data scripts need no model. `strip_openers.py`, `copy_check.py` and `mom_cap.py` read and write folders under `data/people/` that hold `train.jsonl` and `val.jsonl`; `unigram.py` and `emoji_slots.py` use the tokenizer files in `data/tok/`:
 
@@ -127,9 +114,7 @@ python scripts/emoji_slots.py                        # write the emoji slot list
 
 `strip_openers.py` refuses to write into a `NEW` folder that already exists. `mom_cap.py` and `copy_check.py ... drop` rewrite the files in place. Each of these scripts prints its usage with `-h`.
 
-
-Running the Tests
-=================
+### Running the Tests
 
 The Python unit tests need no weights, datasets, GPU or board. They run on the CPU in under a minute:
 
@@ -138,9 +123,7 @@ pip install numpy torch tokenizers pyarrow pytest
 python -m pytest -q tests
 ```
 
-
-Additional information
-======================
+### Additional information
 
 Here's what the hardware looks like in Vivado's schematic viewer. Vivado can't build for the Gowin chip on this board, so I only had it read the SystemVerilog and draw it (on a stand-in Artix-7 part). The boxes are plain registers, muxes, adders and multipliers, not what actually ends up on the chip, and the Gowin PLL is just an empty box. The real build is Yosys and nextpnr.
 
