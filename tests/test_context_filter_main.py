@@ -148,3 +148,17 @@ def test_main_reports_a_split_without_bot_lines(env, monkeypatch):
     assert report["val"]["first_replies_trained"] == "0/0"
     assert report["val"]["mean_bot_words_all"] == 0.0
     assert (out / "val.jsonl").is_file()
+
+
+def test_main_reports_a_bad_split_file_before_loading_the_scorer(env, monkeypatch):
+    (env / "data" / "people" / "src" / "val.jsonl").write_text("not json\n")
+
+    def fail(*a, **k):
+        raise AssertionError("loaded before reading the splits")
+
+    monkeypatch.setattr(cf.T, "load_chat", fail)
+    monkeypatch.setattr(cf, "load_scorer", fail)
+    with pytest.raises(SystemExit) as e:
+        run(monkeypatch, "--dst", "out")
+    assert "val.jsonl is not a conversation file" in str(e.value)
+    assert not (env / "data" / "people" / "out").exists()

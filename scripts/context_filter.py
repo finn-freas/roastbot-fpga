@@ -234,6 +234,13 @@ def cut_kd(kd, sess_new):
     return rows
 
 
+def load_split(f):
+    try:
+        return [json.loads(line)["turns"] for line in open(f) if line.strip()]
+    except (ValueError, KeyError, TypeError) as e:
+        sys.exit(f"{f} is not a conversation file: {e!r}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", default="rb7")
@@ -270,12 +277,13 @@ def main():
             sys.exit(f"{src / f'{split}.jsonl'} not found; --src must name a folder under data/people")
     if not Path(a.scorer).is_file():
         sys.exit(f"scorer model {a.scorer} not found; pass --scorer with a trained .pt file")
+    loaded = {split: load_split(src / f"{split}.jsonl") for split in ("train", "val")}
     tok = T.load_chat()
     net, seq = load_scorer(a.scorer)
     data, rep = {}, {}
     rules = None
     for split in ("train", "val"):
-        convs = [json.loads(line)["turns"] for line in open(src / f"{split}.jsonl")]
+        convs = loaded[split]
         if a.baseline == "shuffled":
             sc = score_shuffled(net, seq, tok, convs, own_logps(net, seq, tok, convs), a.shuffles, a.seed)
         else:
