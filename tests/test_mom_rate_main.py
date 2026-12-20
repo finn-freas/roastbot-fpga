@@ -17,6 +17,7 @@ class FakePerson:
 
 def run(monkeypatch, tmp_path, reply, chats=2):
     seen = []
+    (tmp_path / "pr_board.pkl").write_bytes(b"")
 
     def reply_best(p, tk, m, temp, k, rng, n_best, budget):
         seen.append(m)

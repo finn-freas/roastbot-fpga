@@ -23,16 +23,25 @@ def test_missing_model_directory_is_named(tmp_path):
 
 @pytest.mark.parametrize("n", ["x", "1.5", ""])
 def test_non_integer_chat_count_is_rejected(tmp_path, n):
+    (tmp_path / "pr_board.pkl").write_bytes(b"")
     with pytest.raises(SystemExit) as e:
         mom_rate.parse_args([str(tmp_path), n])
     assert "whole number" in str(e.value)
 
 
+def test_model_directory_without_board_file_is_named(tmp_path):
+    with pytest.raises(SystemExit) as e:
+        mom_rate.parse_args([str(tmp_path), "3"])
+    assert "pr_board.pkl not found" in str(e.value)
+
+
 def test_chat_count_must_be_positive(tmp_path):
+    (tmp_path / "pr_board.pkl.xz").write_bytes(b"")
     with pytest.raises(SystemExit) as e:
         mom_rate.parse_args([str(tmp_path), "0"])
     assert "at least 1" in str(e.value)
 
 
 def test_valid_arguments(tmp_path):
+    (tmp_path / "pr_board.pkl").write_bytes(b"")
     assert mom_rate.parse_args([str(tmp_path), "5"]) == (str(tmp_path), 5)

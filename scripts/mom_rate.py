@@ -20,6 +20,8 @@ def parse_args(argv):
         sys.exit(USAGE)
     if not os.path.isdir(argv[0]):
         sys.exit(f"{argv[0]} is not a directory")
+    if not any(os.path.isfile(os.path.join(argv[0], f"pr_board.pkl{x}")) for x in ("", ".xz")):
+        sys.exit(f"{os.path.join(argv[0], 'pr_board.pkl')} not found")
     try:
         chats = int(argv[1])
     except ValueError:
