@@ -188,6 +188,8 @@ def parse_args(argv):
     if cmd == "gen":
         if not 3 <= len(rest) <= 7:
             raise SystemExit(USAGE)
+        if not rest[0] or os.sep in rest[0] or rest[0] in (".", ".."):
+            raise SystemExit(f"NAME must be a plain file name, got {rest[0]!r}")
         try:
             n_best, budget = int(rest[1]), int(rest[2])
         except ValueError:

@@ -38,7 +38,10 @@ def test_gen_defaults_and_options(out):
                                       (["gen", "n", "1", "1", "nan"], "finite"),
                                       (["gen", "n", "1", "1", "0.3", "inf"], "finite"),
                                       (["gen", "n", "1", "1", "0.3", "0"], "TEMP"),
-                                      (["gen", "n", "1", "1", "0.3", "-0.5"], "TEMP")])
+                                      (["gen", "n", "1", "1", "0.3", "-0.5"], "TEMP"),
+                                      (["gen", "a/b", "1", "1"], "plain file name"),
+                                      (["gen", "", "1", "1"], "plain file name"),
+                                      (["gen", "..", "1", "1"], "plain file name")])
 def test_gen_rejects_bad_values(out, argv, msg):
     with pytest.raises(SystemExit) as e:
         re_.parse_args(argv)
