@@ -25,7 +25,7 @@ exact same math in Python, and the board has to match it bit for bit.
 
 ## How it was trained
 
-1. **Teach it to talk.** First a base model is trained from scratch on a lot of everyday
+1. **Teach it to talk.** First I trained a base model from scratch on a lot of everyday
    conversation (the SODA dataset plus Reddit reply chains). This just teaches it English and
    how chats go back and forth.
 2. **Get a bigger model to write roasts.** A model this small can't learn roasting from a few
@@ -33,14 +33,14 @@ exact same math in Python, and the board has to match it bit for bit.
    someone talks to the bot and it roasts them back. I showed it funny TikTok comments and a
    bunch of comebacks so it got the tone right. No slurs, nothing about groups of people, no
    suicide jokes.
-3. **Throw out the bad ones.** The big model went back over every chat and scored whether the
-   bot's lines actually made sense. The worst ones got dropped, along with copies of the
+3. **Throw out the bad ones.** I had the big model go back over every chat and score whether the
+   bot's lines actually made sense. I dropped the worst ones, along with copies of the
    examples and "your mom" lines that didn't come right after an insult.
-4. **Fine-tune.** Then the small model is trained on the roast chats (with a little normal
+4. **Fine-tune.** Then I trained the small model on the roast chats (with a little normal
    chat mixed in so it doesn't forget how to talk). It also learns from the big model's top
    guesses at each word, not just the one word that got written, which helps a lot at this
    size.
-5. **Pack it.** Last, the model gets squished to 4-bit and packed into one 8 MB image for the
+5. **Pack it.** Last, I squish the model to 4-bit and pack it into one 8 MB image for the
    board's memory.
 
 `scripts/train_roastbot.sh` runs the whole thing (you'll need a GPU with 8 GB). The base model,
@@ -73,7 +73,7 @@ The model is way too big for the FPGA's own memory, so the whole 8 MB gets strea
 the SDRAM for every single word piece. Basically every design choice is about using that
 stream well.
 
-The model is packed like a little program: the weights, the word table, the lookup tables,
+I packed the model like a little program: the weights, the word table, the lookup tables,
 room for the chat memory, and a list of steps (multiply this, normalize that, run attention
 for layer 5...). The engine on the FPGA reads that list and runs it once per word piece.
 
@@ -106,7 +106,7 @@ word table goes through the same unit with 8-bit weights, 8 per word.
 ### Running the SDRAM twice as fast
 
 The SDRAM bus is only 32 bits wide, but the matrix unit wants 64 bits every clock, so at 54 MHz
-it was sitting around half the time. So the SDRAM controller runs at 108 MHz, which is
+it was sitting around half the time. So I run the SDRAM controller at 108 MHz, which is
 exactly one 64-bit word per 54 MHz clock. The PLL makes both clocks from the board's 27 MHz
 oscillator. That took a reply from 7.6 s to 4.8 s, with the exact same replies.
 
@@ -122,7 +122,7 @@ timings (opening a row, precharge, refresh) get counted again for the faster clo
 **Catching the read data.** At 108 MHz one clock is only 9.3 ns. The data comes back almost a
 whole clock late (the clock has to go out through a pin, the SDRAM has to do its access, and the
 data has to come back in through the pins), and each word is only steady on the wires for part
-of the clock. The data gets caught in registers right at the pins, and the PLL can shift the
+of the clock. I catch the data in registers right at the pins, and the PLL can shift the
 phase of the clock going to the SDRAM, which slides that window earlier or later.
 
 - At power-up, the controller writes a test pattern and reads it back with every read latency,
@@ -137,7 +137,7 @@ phase of the clock going to the SDRAM, which slides that window earlier or later
 
 - **Letting the board write on its own.** The board's USB chip only passes data to the laptop
   every few milliseconds, so waiting on the laptop between every word was almost half the
-  reply time. Now the laptop asks for a whole reply at once and the board just keeps going.
+  reply time. So I made the laptop ask for a whole reply at once, and now the board just keeps going.
   Same replies, about 5 s instead of 6.
 - **Fitting it in.** The design uses 76% of the FPGA, so most placement tries fail and each
   build tries a few seeds.
@@ -180,13 +180,13 @@ After that it's already there until you unplug it.
 
 | Folder | What it has |
 |-|-|
-| `src/` | the Python side. `board.py` is the reference model: the exact integer math the hardware does, used to check the board bit for bit. `pack.py` packs a model into the 8 MB SDRAM image. `engine.py` runs that image the way the hardware engine does, op by op, and counts the clock cycles. `link.py` talks to the board over USB. `chat.py` is the chat program (picking replies, "your mom" rules, the block list). `picker_v2.py` picks which reply you see, and `picker/` has its weights. `tok.py` and `corpus.py` build the tokenizer and the everyday-chat data, `train.py` trains the base model, and `finetune.py` teaches it to roast |
+| `src/` | the Python side: `board.py` (the reference model), `pack.py` (packs the SDRAM image), `engine.py` (runs the image like the hardware does), `link.py` (talks to the board), `chat.py` (the chat program), and the training code (`tok.py`, `corpus.py`, `train.py`, `finetune.py`) |
 | `rtl/` | the hardware in SystemVerilog: the engine and its units (matrix, vector, attention, sampler, SDRAM read stream) |
 | `rtl/board/` | the parts specific to the Tang Nano 20K: the top level, SDRAM controller, clock crossing, PLLs, UART, pin constraints and clock constraints |
 | `rtl/sim/` | simulation tops and an SDRAM model, for the tests in `tb/` |
 | `tb/` | cocotb testbenches that run the hardware in Verilator and check it against `src/board.py` (run with `scripts/sim.sh link`, `mv` or `engine`) |
-| `tests/` | plain Python unit tests (pytest) that need no weights, datasets, GPU or board: the integer math in `board.py` and `engine.py` and their agreement on a tiny random model, the `pack.py` image layout, the `link.py` framing and argument checks, the tokenizer, the `corpus.py` builders, and the argument handling of the chat and diagnostic scripts. Run them with `python -m pytest -q tests` (needs `numpy torch tokenizers pyarrow pytest`) |
-| `scripts/` | everything else you run: building the bitstream (`build_board.sh`), checking the board (`board_check.py`, `sdram_diag.py`), the whole training recipe (`train_roastbot.sh`) and its steps (writing roast chats, filtering them, emoji, distillation targets), and evaluating replies |
+| `tests/` | Python unit tests that need no weights, GPU or board (`python -m pytest -q tests`) |
+| `scripts/` | everything else you run: building (`build_board.sh`), checking the board (`board_check.py`, `sdram_diag.py`) and training (`train_roastbot.sh` and its steps) |
 | `models/` | the trained models: `pr_board.pkl.xz` is the quantized model the board runs (unpacked the first time you chat), `pr.pt` is the same model before quantizing, and `pre_b16.pt` is the base model before it learned to roast |
 | `data/people/pr/` | the ~8,100 roast chats it was fine-tuned on, all written by the writer model |
 | `data/tok/` | the tokenizer |
