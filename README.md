@@ -28,8 +28,6 @@ roast bot> so you lost to a tiny little piece of plastic and still can't get a j
 
 ### Installation
 
-#### TL;DR
-
 The trained model and a tested bitstream are in the repo, so you don't need to train or build anything :)
 
 ```bash
