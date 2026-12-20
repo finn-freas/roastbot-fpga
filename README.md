@@ -17,8 +17,8 @@ roast bot> so you lost to a tiny little piece of plastic and still can't get a j
 
 It's a 16-layer, 12-million-parameter language model.
 
-- **12,067,072 parameters** (16 layers, 4-bit weights)
-- a reply takes about **8 seconds** (the board writes six replies on its own, word after word, and the laptop picks the one that fits what you said)
+- 12,067,072 parameters (16 layers, 4-bit weights)
+- a reply takes about 8 seconds (the board writes six replies on its own, word after word, and the laptop picks the one that fits what you said)
 - the model fills the board's whole 8 MB of memory
 - the board's replies match a Python model of the hardware bit for bit
 - built with the open-source tools (Yosys, nextpnr, Verilator, cocotb), no vendor IDE
