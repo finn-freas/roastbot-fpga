@@ -52,6 +52,19 @@ def test_missing_split_file_is_named(data):
     assert "val.jsonl not found" in str(e.value)
 
 
+@pytest.mark.parametrize("text", ["{oops\n", '{"other": 1}\n', "[1]\n"])
+def test_unreadable_split_is_reported_before_the_model_loads(data, text):
+    (data / "train.jsonl").write_text('{"turns": [[0, "a"]]}\n' + text)
+    with pytest.raises(SystemExit) as e:
+        kd_targets.parse_args(["pr"])
+    assert "cannot read" in str(e.value) and "train.jsonl" in str(e.value)
+
+
+def test_blank_lines_in_a_split_are_accepted(data):
+    (data / "val.jsonl").write_text('{"turns": []}\n\n')
+    assert kd_targets.parse_args(["pr"]) == ("pr", 20)
+
+
 def test_unknown_person_is_rejected(data):
     with pytest.raises(SystemExit) as e:
         kd_targets.parse_args(["nobody"])

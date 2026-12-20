@@ -80,6 +80,12 @@ def parse_args(argv):
     for split in ("val", "train"):
         if not (d / f"{split}.jsonl").exists():
             sys.exit(f"{d / f'{split}.jsonl'} not found")
+        try:
+            for line in open(d / f"{split}.jsonl"):
+                if line.strip():
+                    json.loads(line)["turns"]
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            sys.exit(f"cannot read {d / f'{split}.jsonl'}: {e!r}")
     return person, K
 
 
