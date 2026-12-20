@@ -119,3 +119,37 @@ def test_readable_source_is_returned(tmp_path):
     src = tmp_path / "zz_board.pkl"
     src.write_bytes(pickle.dumps({"cfg": 1}))
     assert kv8_add.load_source(src) == {"cfg": 1}
+
+
+def test_empty_training_file_is_reported_before_anything_is_written(tmp_path, monkeypatch):
+    import pickle
+    from types import SimpleNamespace
+
+    src = tmp_path / "zz_board.pkl"
+    src.write_bytes(pickle.dumps({"cfg": SimpleNamespace(n_layers=3)}))
+    data = tmp_path / "data" / "people" / "zz"
+    data.mkdir(parents=True)
+    (data / "train.jsonl").write_text("")
+    out = tmp_path / "out"
+    monkeypatch.setattr(kv8_add, "ROOT", tmp_path)
+    monkeypatch.setattr(kv8_add.T, "load_chat", lambda: "tok")
+    monkeypatch.setattr(kv8_add, "encode_sessions", lambda t, path: [])
+    monkeypatch.setattr(kv8_add.B, "kv8_calibrate", lambda p, ids: pytest.fail("calibrated"))
+    monkeypatch.setattr(sys, "argv", ["kv8_add.py", str(src), str(out)])
+    with pytest.raises(SystemExit) as e:
+        kv8_add.main()
+    assert "no conversations" in str(e.value) and "train.jsonl" in str(e.value)
+    assert not out.exists()
+
+
+def test_malformed_training_line_is_reported_instead_of_a_traceback(tmp_path):
+    f = tmp_path / "train.jsonl"
+    f.write_text("not json\n")
+
+    class Tok:
+        def encode_batch(self, texts, add_special_tokens=False):
+            return []
+
+    with pytest.raises(SystemExit) as e:
+        kv8_add.load_sessions(Tok(), f)
+    assert "train.jsonl is not a conversation file" in str(e.value)

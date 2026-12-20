@@ -43,10 +43,20 @@ def load_source(src):
     return p
 
 
+def load_sessions(tok, path):
+    try:
+        tr = encode_sessions(tok, path)
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        sys.exit(f"{path} is not a conversation file: {e!r}")
+    if not tr:
+        sys.exit(f"{path} has no conversations to calibrate on")
+    return tr
+
+
 def main():
     src, out, key = parse_args(sys.argv[1:])
     p = load_source(src)
-    tr = encode_sessions(T.load_chat(), ROOT / "data" / "people" / key / "train.jsonl")
+    tr = load_sessions(T.load_chat(), ROOT / "data" / "people" / key / "train.jsonl")
     B.kv8_calibrate(p, [i for i, _ in tr[:48]])
     print(f"{p['cfg'].n_layers} layers, kv8 shifts {p['kv8']}")
     img, _ = P.build(p)
