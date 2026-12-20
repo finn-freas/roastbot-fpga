@@ -3,8 +3,9 @@
 A chatbot that roasts you, running entirely on a $50 FPGA board (Sipeed Tang Nano 20K). It started as a chatbot trained on one of my friend's texts, and I loved it so much I made a new one just for roasting you (yeah-my friend was good at that). The whole model lives on the FPGA, so the board works on its own.
 
 - 12,067,072 parameters (16 layers, 4-bit weights)
-- a reply takes about 8 seconds
+- a reply takes about 8 seconds (the board writes six candidate replies and a small picker on the laptop chooses one)
 - the model fills the board's whole 8 MB of memory
+- the design fills about 99% of the FPGA's logic
 - the board's replies match a Python model of the hardware bit for bit
 - built with open-source tools (Yosys, nextpnr, Verilator, cocotb), no vendor IDE
 

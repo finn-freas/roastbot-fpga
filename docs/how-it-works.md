@@ -58,8 +58,9 @@ like fine-tuning it on your own chats.
    (slurs, digs at groups of people, "your mom" lines at the wrong time) get dropped.
 4. **It checks that it's actually answering you.** Small models love safe replies that fit
    after anything ("fuck off, you're a loser"). So the 3 best replies get scored again as if
-   you'd said nothing, and the one that depends most on what *you* said wins. In blind tests
-   this picked the better reply 34 to 13.
+   you'd said nothing, which shows how much each one depends on what *you* said. Then a small
+   learned picker on the laptop (`src/picker_v2.py`) weighs that against how natural each reply
+   is and a few things about the text, and picks the one you see.
 5. **It remembers.** The winning reply goes back into the chat memory, so it remembers what it
    said.
 
@@ -138,15 +139,19 @@ phase of the clock going to the SDRAM, which slides that window earlier or later
 - **Letting the board write on its own.** The board's USB chip only passes data to the laptop
   every few milliseconds, so waiting on the laptop between every word was almost half the
   reply time. So I made the laptop ask for a whole reply at once, and now the board just keeps going.
-  Same replies, about 5 s instead of 6.
-- **Fitting it in.** The design uses 76% of the FPGA, so most placement tries fail and each
-  build tries a few seeds.
+  Same replies, about 5 s instead of 6. (Writing six candidates and running the learned picker
+  later brought a reply to about 8 s.)
+- **Fitting it in.** The design fills about 99% of the FPGA's logic slots (2,590 of 2,592 logic
+  tiles after placement), so most placement tries fail and each build tries a few seeds.
+  nextpnr reports 76% of the LUTs, but about 4,700 flip-flops each sit alone in a slot and
+  block the LUT beside it. Timing has room to spare (69 and 130 MHz against targets of 54 and
+  108 MHz), so placement is the real limit.
 
 ## Results
 
-- **FPGA usage:** 76% of the LUTs, 43 of 46 block RAMs, 34 of 48 multipliers
+- **FPGA usage:** 2,590 of 2,592 logic tiles (about 99%), 43 of 46 block RAMs, 35 of 48 multipliers
 - **Memory:** 8,038 KiB of the 8,188 KiB SDRAM
-- **Speed:** about 21.5 ms per word piece, about 5 s per reply
+- **Speed:** about 21.5 ms per word piece, about 8 s per reply (six candidate replies)
 - **Accuracy:** 14 of 14 test replies identical to the CPU, and 14 of 14 insults
 
 ### Why not bigger?
