@@ -22,12 +22,9 @@ you> ur just a bot
 roast bot> so you lost to a tiny little piece of plastic and still can't get a joke? fuckin pathetic 😤
 ```
 
-### Demo and Other Resources
+**[Try it yourself on my website →](https://finnfreas.com/#projects)** (open the Roast Bot project and click "Talk to it"), or read **[how it works →](docs/how-it-works.md)**
 
-- Try it on my website (open the Roast Bot project and click "Talk to it"): https://finnfreas.com/#projects
-- How it works: [docs/how-it-works.md](docs/how-it-works.md)
-
-### Installation
+### Running it
 
 The trained model and a tested bitstream are in the repo, so you don't need to train or build anything :)
 
@@ -38,19 +35,7 @@ openFPGALoader -b tangnano20k -f bitstream/roastbot.fs   # write the bitstream t
 ./chat.sh --board                                        # chat on the board
 ```
 
-#### Detailed instructions
-
 `./chat.sh` runs the exact same integer math as the board, so you get the same replies without one. Every chat starts from seed 1. Use `--seed random` for a new one, and `--seed <number>` to replay a chat.
-
-### Building from Source
-
-```bash
-scripts/build_board.sh          # build the bitstream (if it doesn't place, try another seed: SEED=6)
-python scripts/sdram_diag.py    # check the SDRAM timing on the board before you trust it
-scripts/train_roastbot.sh       # train your own model (needs a GPU with 8 GB)
-```
-
-### Getting Started
 
 Lines that start with `/` are commands:
 
@@ -65,28 +50,20 @@ Lines that start with `/` are commands:
 | `/info` | layers, tokens used, settings and SDRAM size |
 | `/quit` | leave |
 
-### Talking to the Board
-
-The board tools use the Tang Nano 20K's second USB serial port at 1,000,000 baud.
+### Building and testing
 
 ```bash
+scripts/build_board.sh                         # build the bitstream (if it doesn't place, try another seed: SEED=6)
+python scripts/sdram_diag.py                   # check the SDRAM timing on the board before you trust it
 python src/link.py ping                        # link version and SDRAM status
-python src/link.py load models/pr_board.pkl    # upload the model
-python src/engine.py models/pr_board.pkl       # compare the Python engine with board.py (no board needed)
 python scripts/board_check.py                  # compare board replies with the CPU
-python scripts/convo_test.py                   # replay six scripted chats on the CPU
+python -m pytest -q tests                      # unit tests, no weights, GPU or board needed
+scripts/train_roastbot.sh                      # train your own model (needs a GPU with 8 GB)
 ```
 
-### Running the Tests
+The board tools use the Tang Nano 20K's second USB serial port at 1,000,000 baud. The tests also need `pyarrow pytest`.
 
-The tests need no weights, GPU or board, and run in under a minute:
-
-```bash
-pip install numpy torch tokenizers pyarrow pytest
-python -m pytest -q tests
-```
-
-### Additional information
+### Schematics
 
 Here's the hardware in Vivado's schematic viewer. Vivado can't build for this Gowin chip, so I only had it draw the SystemVerilog on a stand-in Artix-7 part. The real build is Yosys and nextpnr.
 
